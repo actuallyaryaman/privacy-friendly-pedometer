@@ -18,12 +18,12 @@
 <preference-headers xmlns:android="http://schemas.android.com/apk/res/android">
 
     <header
-        android:fragment="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity$GeneralPreferenceFragment"
+        android:fragment="org.a4real.pedometer.activities.PreferencesActivity$GeneralPreferenceFragment"
         android:icon="@drawable/ic_info_black_24dp"
         android:title="@string/pref_header_general" />
 
     <header
-        android:fragment="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity$NotificationPreferenceFragment"
+        android:fragment="org.a4real.pedometer.activities.PreferencesActivity$NotificationPreferenceFragment"
         android:icon="@drawable/ic_notifications_black_24dp"
         android:title="@string/pref_header_notifications" />
 
@@ -31,8 +31,8 @@
         android:icon="@drawable/ic_walk_black_24dp"
         android:title="@string/pref_header_walking_modes">
         <intent
-            android:targetClass="org.secuso.privacyfriendlyactivitytracker.activities.WalkingModesActivity"
-            android:targetPackage="org.secuso.privacyfriendlyactivitytracker" />
+            android:targetClass="org.a4real.pedometer.activities.WalkingModesActivity"
+            android:targetPackage="org.a4real.pedometer" />
     </header>
 
 </preference-headers>

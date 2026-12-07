@@ -131,6 +131,33 @@
     <string name="pref_title_export_data">Export data</string>
     <string name="pref_summary_export_data">Export step count in csv file.</string>
 
+    <string name="pref_export_upstream_backup" translatable="false">org.a4real.pedometer.pref.export_upstream_backup</string>
+    <string name="pref_title_export_upstream_backup">Export backup for upstream</string>
+    <string name="pref_summary_export_upstream_backup">Create a readable backup of your step history and settings for the official app.</string>
+    <string name="export_upstream_backup_confirm_title">Export readable backup?</string>
+    <string name="export_upstream_backup_confirm_message">This unencrypted backup contains your readable step history, training sessions, walking modes, and settings. The official Privacy Friendly Pedometer app can import it.</string>
+    <string name="export_upstream_backup_confirm_positive">Export</string>
+    <string name="export_upstream_backup_busy">A backup export is already in progress.</string>
+    <string name="export_upstream_backup_unsupported">Backup export requires Android 4.4 or newer.</string>
+    <string name="export_upstream_backup_success">Backup exported.</string>
+    <string name="export_upstream_backup_error">Backup export failed.</string>
+    <string name="export_upstream_backup_too_large">Backup is too large to export.</string>
+    <string name="pref_import_backup" translatable="false">org.a4real.pedometer.pref.import_backup</string>
+    <string name="pref_title_import_backup">Import backup</string>
+    <string name="pref_summary_import_backup">Queue a decrypted backup to restore after reopening the pedometer.</string>
+    <string name="import_backup_confirm_title">Import backup?</string>
+    <string name="import_backup_confirm_message">Only decrypted (unencrypted) backups from this pedometer or the original app are supported. The chosen file is saved privately in the background and nothing changes until you reopen the pedometer and choose Restore there. Restoring replaces your current step history and settings with the backup.</string>
+    <string name="import_backup_confirm_positive">Choose backup</string>
+    <string name="import_backup_unsupported">Backup import requires Android 4.4 or newer.</string>
+    <string name="import_backup_busy">A backup import is already in progress.</string>
+    <string name="import_backup_already_queued">A backup is already queued. Restore or discard it after reopening the pedometer before importing another.</string>
+    <string name="import_backup_journal_active">A restore is currently in progress. Please finish it after reopening the pedometer before importing.</string>
+    <string name="import_backup_invalid">That file is not a supported backup.</string>
+    <string name="import_backup_error">The backup could not be imported. Please try again.</string>
+    <string name="import_backup_queued_title">Backup queued</string>
+    <string name="import_backup_queued_message">Close the pedometer now, then reopen it and choose Restore to replace your current step history and settings with this backup.</string>
+    <string name="import_backup_close">Close pedometer</string>
+
     <string name="pref_weight" translatable="false">org.secuso.privacyfriendlyactivitytracker.pref.weight</string>
     <string name="pref_title_weight">Weight (kg)</string>
     <string name="pref_default_weight" translatable="false">65.0</string>
@@ -371,4 +398,21 @@
     <string name="a11y_next">Next</string>
     <string name="a11y_start_training">Start training</string>
     <string name="a11y_walking_modes">Walking modes</string>
+    <string name="restore_recovery_title">Restore interrupted</string>
+    <string name="restore_recovery_message">Tracking and history are paused until the interrupted restore is resolved.</string>
+    <string name="restore_recovery_unreadable">The restore state could not be read. Recovery is blocked to protect your data.</string>
+    <string name="restore_recovery_running">Recovering restore data…</string>
+    <string name="restore_recovery_retry">Retry recovery</string>
+    <string name="restore_recovery_failed">Recovery failed: %1$s</string>
+    <string name="restore_recovery_success">Recovery complete.</string>
+    <string name="restore_recovery_unknown">Unknown recovery error</string>
+    <string name="restore_recovery_failed_generic">Recovery failed. Your data is protected; please try again.</string>
+    <string name="restore_pending_title">Restore backup?</string>
+    <string name="restore_pending_message">A backup you chose earlier is ready to restore. Continuing will replace your current step history and settings with the backup.</string>
+    <string name="restore_pending_restore">Restore backup</string>
+    <string name="restore_pending_discard">Discard backup</string>
+    <string name="restore_pending_running">Restoring backup…</string>
+    <string name="restore_pending_discarding">Discarding backup…</string>
+    <string name="restore_pending_failed">Restore failed. The saved backup is still available; you can try again or discard it.</string>
+    <string name="restore_pending_discard_failed">The saved backup could not be discarded. Please try again.</string>
 </resources>

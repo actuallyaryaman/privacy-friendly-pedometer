@@ -23,6 +23,12 @@
     android:clickable="true"
     android:orientation="vertical">
 
+    <FrameLayout
+        android:id="@+id/training_card_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
     <androidx.cardview.widget.CardView xmlns:card_view="http://schemas.android.com/apk/res-auto"
         android:id="@+id/card_training_session"
         android:layout_width="match_parent"

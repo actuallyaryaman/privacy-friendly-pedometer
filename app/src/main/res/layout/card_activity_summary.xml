@@ -38,6 +38,7 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:id="@+id/headerRow"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginLeft="16dp"
@@ -130,7 +131,13 @@
                         android:src="@drawable/ic_directions_walk_65black_30dp" />
                 </RelativeLayout>
 
+                <FrameLayout
+                    android:id="@+id/stepTrailContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
                 <LinearLayout
+                    android:id="@+id/metricsRow"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="horizontal">

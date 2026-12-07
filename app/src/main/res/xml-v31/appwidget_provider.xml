@@ -25,5 +25,5 @@
     android:initialLayout="@layout/widget_1x1"
     android:resizeMode="horizontal"
     android:widgetCategory="home_screen"
-    android:configure="org.secuso.privacyfriendlyactivitytracker.activities.WidgetConfigureActivity">
+    android:configure="org.a4real.pedometer.activities.WidgetConfigureActivity">
 </appwidget-provider>

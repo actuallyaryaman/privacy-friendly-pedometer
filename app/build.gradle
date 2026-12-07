@@ -1,6 +1,19 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
+def previewBuild = (findProperty('composePreview') ?: 'false').toString().toBoolean()
+def homeBuild = (findProperty('composeHome') ?: 'false').toString().toBoolean()
+if (previewBuild && homeBuild) {
+    throw new GradleException(
+            "composePreview and composeHome are mutually exclusive. " +
+                    "Enable only one: -PcomposePreview=true or -PcomposeHome=true."
+    )
+}
+def composeBuild = previewBuild || homeBuild
+if (composeBuild) {
+    apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+}
+
 
 def pfaFile = rootProject.file('pfa.properties')
 
@@ -25,7 +38,7 @@ def getAvailableLocales() {
 }
 
 android {
-    namespace 'org.secuso.privacyfriendlyactivitytracker'
+    namespace 'org.a4real.pedometer'
 
     signingConfigs {
         if (pfaFile.exists()) {
@@ -43,7 +56,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'org.secuso.privacyfriendlyactivitytracker'
+        applicationId 'org.a4real.pedometer'
         minSdkVersion 17
         targetSdkVersion 34
         versionCode 100
@@ -74,7 +87,24 @@ android {
             }
         }
     }
-    productFlavors {
+    if (previewBuild) {
+        flavorDimensions 'preview'
+        productFlavors {
+            composePreview {
+                dimension 'preview'
+                applicationIdSuffix '.composepreview'
+                versionNameSuffix '-composepreview'
+                minSdkVersion 21
+            }
+        }
+    } else if (homeBuild) {
+        flavorDimensions 'home'
+        productFlavors {
+            composeHome {
+                dimension 'home'
+                minSdkVersion 21
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -89,8 +119,34 @@ android {
         jvmToolchain(17)
     }
 
+    if (composeBuild) {
+        buildFeatures {
+            compose true
+        }
+        sourceSets {
+            if (previewBuild) {
+                composePreview {
+                    java.srcDirs = ['src/composeShared/java', 'src/composePreview/java']
+                    res.srcDirs = ['src/composePreview/res']
+                }
+            } else {
+                composeHome {
+                    java.srcDirs = ['src/composeShared/java', 'src/composeHome/java']
+                }
+            }
+        }
+    }
+
     lint {
         lintConfig = file("lint.xml")
+    }
+}
+
+if (composeBuild) {
+    androidComponents {
+        beforeVariants(selector().withBuildType('release')) { variantBuilder ->
+            variantBuilder.enable = false
+        }
     }
 }
 
@@ -108,6 +164,21 @@ repositories {
 }
 
 dependencies {
+    if (composeBuild) {
+        implementation platform('androidx.compose:compose-bom:2024.06.00')
+        implementation 'androidx.compose.ui:ui'
+        implementation 'androidx.compose.foundation:foundation'
+        implementation 'androidx.compose.animation:animation-core'
+    }
+    if (previewBuild) {
+        implementation 'androidx.activity:activity-compose:1.9.0'
+        implementation 'androidx.compose.ui:ui-tooling-preview'
+        debugImplementation 'androidx.compose.ui:ui-tooling'
+    }
+    if (homeBuild) {
+        implementation 'androidx.activity:activity-ktx:1.9.0'
+    }
+
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation project(path: ':backup-api')
     implementation 'androidx.appcompat:appcompat:1.6.1'

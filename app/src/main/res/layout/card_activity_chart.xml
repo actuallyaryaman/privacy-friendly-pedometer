@@ -39,6 +39,7 @@
             >
 
             <RelativeLayout
+                android:id="@+id/chartHeaderRow"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
@@ -66,6 +67,17 @@
                     android:src="@drawable/ic_more_vert_black_24dp" />
 
             </RelativeLayout>
+
+            <FrameLayout
+                android:id="@+id/chartControlsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <FrameLayout
+                android:id="@+id/activityPlotContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
 
             <com.github.mikephil.charting.charts.LineChart
                 android:id="@+id/chart"

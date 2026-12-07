@@ -62,98 +62,98 @@
             android:screenOrientation="portrait">
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity"
+            android:name="org.a4real.pedometer.activities.MainActivity"
             android:theme="@style/AppTheme.NoActionBar">
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.AboutActivity"
+            android:name="org.a4real.pedometer.activities.AboutActivity"
             android:label="@string/action_about"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity" />
+                android:value="org.a4real.pedometer.activities.MainActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.HelpActivity"
+            android:name="org.a4real.pedometer.activities.HelpActivity"
             android:label="@string/action_help"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity"
+            android:parentActivityName="org.a4real.pedometer.activities.MainActivity"
             android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity" />
+                android:value="org.a4real.pedometer.activities.MainActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.TrainingActivity"
+            android:name="org.a4real.pedometer.activities.TrainingActivity"
             android:label="@string/activity_title_training"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.TrainingOverviewActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.TrainingOverviewActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.TrainingOverviewActivity" />
+                android:value="org.a4real.pedometer.activities.TrainingOverviewActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.TrainingOverviewActivity"
+            android:name="org.a4real.pedometer.activities.TrainingOverviewActivity"
             android:label="@string/activity_title_training"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity" />
+                android:value="org.a4real.pedometer.activities.MainActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity"
+            android:name="org.a4real.pedometer.activities.PreferencesActivity"
             android:label="@string/action_settings"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity" />
+                android:value="org.a4real.pedometer.activities.MainActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.MotivationAlertTextsActivity"
+            android:name="org.a4real.pedometer.activities.MotivationAlertTextsActivity"
             android:label="@string/activity_title_motivation_alerts"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.PreferencesActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity" />
+                android:value="org.a4real.pedometer.activities.PreferencesActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.WalkingModesActivity"
+            android:name="org.a4real.pedometer.activities.WalkingModesActivity"
             android:label="@string/activity_title_walking_modes"
             android:configChanges="orientation|screenSize|keyboard"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.PreferencesActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.PreferencesActivity" />
+                android:value="org.a4real.pedometer.activities.PreferencesActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.WalkingModeLearningActivity"
+            android:name="org.a4real.pedometer.activities.WalkingModeLearningActivity"
             android:label="@string/activity_title_walking_modes"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.WalkingModesActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.WalkingModesActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.WalkingModesActivity" />
+                android:value="org.a4real.pedometer.activities.WalkingModesActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.DistanceMeasurementActivity"
+            android:name="org.a4real.pedometer.activities.DistanceMeasurementActivity"
             android:label="@string/action_distance_measurement"
-            android:parentActivityName="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity">
+            android:parentActivityName="org.a4real.pedometer.activities.MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.secuso.privacyfriendlyactivitytracker.activities.MainActivity" />
+                android:value="org.a4real.pedometer.activities.MainActivity" />
         </activity>
         <activity
-            android:name="org.secuso.privacyfriendlyactivitytracker.activities.WidgetConfigureActivity"
+            android:name="org.a4real.pedometer.activities.WidgetConfigureActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
             </intent-filter>
         </activity>
 
-        <receiver android:name="org.secuso.privacyfriendlyactivitytracker.receivers.OnBootCompletedBroadcastReceiver"
+        <receiver android:name="org.a4real.pedometer.receivers.OnBootCompletedBroadcastReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-        <receiver android:name="org.secuso.privacyfriendlyactivitytracker.receivers.OnShutdownBroadcastReceiver"
+        <receiver android:name="org.a4real.pedometer.receivers.OnShutdownBroadcastReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.ACTION_SHUTDOWN" />
@@ -161,14 +161,14 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWEROFF" />
             </intent-filter>
         </receiver>
-        <receiver android:name="org.secuso.privacyfriendlyactivitytracker.receivers.OnPackageReplacedBroadcastReceiver"
+        <receiver android:name="org.a4real.pedometer.receivers.OnPackageReplacedBroadcastReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
         <receiver
-            android:name="org.secuso.privacyfriendlyactivitytracker.receivers.StepCountPersistenceReceiver"
+            android:name="org.a4real.pedometer.receivers.StepCountPersistenceReceiver"
             android:enabled="true"
             android:exported="false">
             <intent-filter>
@@ -176,7 +176,7 @@
             </intent-filter>
         </receiver>
         <receiver
-            android:name="org.secuso.privacyfriendlyactivitytracker.receivers.WidgetReceiver"
+            android:name="org.a4real.pedometer.receivers.WidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -185,16 +185,16 @@
                 android:resource="@xml/appwidget_provider" />
         </receiver>
 
-        <receiver android:name="org.secuso.privacyfriendlyactivitytracker.receivers.MotivationAlertReceiver" />
+        <receiver android:name="org.a4real.pedometer.receivers.MotivationAlertReceiver" />
 
-        <service android:name="org.secuso.privacyfriendlyactivitytracker.services.MovementSpeedService"
+        <service android:name="org.a4real.pedometer.services.MovementSpeedService"
             android:foregroundServiceType="health"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
-        <service android:name="org.secuso.privacyfriendlyactivitytracker.services.AccelerometerStepDetectorService"
+        <service android:name="org.a4real.pedometer.services.AccelerometerStepDetectorService"
             android:foregroundServiceType="health"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <service
-            android:name="org.secuso.privacyfriendlyactivitytracker.services.HardwareStepService"
+            android:name="org.a4real.pedometer.services.HardwareStepService"
             android:foregroundServiceType="health"
             android:stopWithTask="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
