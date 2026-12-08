@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Privacy Friendly Pedometer is licensed under the GPLv3.
+    Copyright (C) 2017  Tobias Neidig
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program. If not, see <http://www.gnu.org/licenses/>.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <application
+        android:name=".preview.PreviewApplication"
+        android:allowBackup="false"
+        android:requestLegacyExternalStorage="false"
+        tools:replace="android:name,android:allowBackup,android:requestLegacyExternalStorage">
+
+        <activity
+            android:name=".activities.SplashActivity"
+            tools:node="remove" />
+        <activity
+            android:name=".tutorial.TutorialActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.MainActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.AboutActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.HelpActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.TrainingActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.TrainingOverviewActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.PreferencesActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.MotivationAlertTextsActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.WalkingModesActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.WalkingModeLearningActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.DistanceMeasurementActivity"
+            tools:node="remove" />
+        <activity
+            android:name="org.a4real.pedometer.activities.WidgetConfigureActivity"
+            tools:node="remove" />
+
+        <activity
+            android:name=".preview.ComposePreviewActivity"
+            android:exported="true"
+            android:label="@string/compose_preview_launcher_name"
+            android:theme="@style/AppTheme.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name="org.a4real.pedometer.receivers.OnBootCompletedBroadcastReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="org.a4real.pedometer.receivers.OnShutdownBroadcastReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="org.a4real.pedometer.receivers.OnPackageReplacedBroadcastReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="org.a4real.pedometer.receivers.StepCountPersistenceReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="org.a4real.pedometer.receivers.WidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="org.a4real.pedometer.receivers.MotivationAlertReceiver"
+            tools:node="remove" />
+
+        <service
+            android:name="org.a4real.pedometer.services.MovementSpeedService"
+            tools:node="remove" />
+        <service
+            android:name="org.a4real.pedometer.services.AccelerometerStepDetectorService"
+            tools:node="remove" />
+        <service
+            android:name="org.a4real.pedometer.services.HardwareStepService"
+            tools:node="remove" />
+        <service
+            android:name=".backup.PFABackupService"
+            tools:node="remove" />
+
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove" />
+    </application>
+
+</manifest>
