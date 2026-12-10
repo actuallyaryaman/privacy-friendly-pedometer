@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ShellDrawerNavigation">
+        <item name="itemBackground">@drawable/shell_drawer_item_background</item>
+        <item name="itemIconTint">@color/shell_drawer_item_icon</item>
+        <item name="itemTextColor">@color/shell_drawer_item_text</item>
+        <item name="itemTextAppearance">@style/ShellDrawerItemTextAppearance</item>
+        <item name="itemMaxLines">2</item>
+        <item name="itemHorizontalPadding">20dp</item>
+        <item name="itemVerticalPadding">16dp</item>
+    </style>
+
+    <style name="ShellDrawerItemTextAppearance" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="ShellDrawerHeader">
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">bottom|start</item>
+        <item name="android:background">@color/shell_drawer_header</item>
+        <item name="android:minHeight">@dimen/nav_header_height</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">28dp</item>
+        <item name="android:paddingBottom">20dp</item>
+    </style>
+
+    <style name="ShellDrawerHeaderTitle" parent="TextAppearance.AppCompat.Headline">
+        <item name="android:textColor">@color/shell_drawer_header_text</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

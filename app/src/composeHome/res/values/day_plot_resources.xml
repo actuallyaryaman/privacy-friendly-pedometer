@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Privacy Friendly Pedometer is licensed under the GPLv3.
+    Copyright (C) 2017  Tobias Neidig
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program. If not, see <http://www.gnu.org/licenses/>.
+-->
+<resources>
+    <color name="day_plot_line">#50683C</color>
+    <color name="day_plot_grid">#D9D3C5</color>
+    <color name="day_plot_axis">#A9A395</color>
+    <color name="day_plot_text">#1F1D18</color>
+    <color name="day_plot_muted">#6E695E</color>
+    <color name="day_plot_goal">#8A6D4B</color>
+    <color name="day_plot_selection">#1F1D18</color>
+
+    <string name="day_plot_a11y_summary">Day activity chart: %1$s</string>
+    <string name="day_plot_value_unit">%1$s %2$s</string>
+    <string name="day_plot_separator">%1$s · %2$s</string>
+</resources>

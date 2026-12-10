@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="period_plot_goal_reached">Goal reached</string>
+    <string name="period_plot_no_data">No data</string>
+    <string name="period_plot_empty">No data for this period</string>
+    <string name="period_plot_selected_hint">Tap a bar to see its value</string>
+    <string name="period_plot_selected_value">%1$s: %2$s</string>
+</resources>

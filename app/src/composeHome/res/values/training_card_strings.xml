@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="training_card_a11y_expand">Show training details</string>
+    <string name="training_card_a11y_collapse">Hide training details</string>
+    <string name="training_card_a11y_menu">Training options</string>
+    <string name="training_card_a11y_feeling">Feeling %1$s of 5</string>
+</resources>
