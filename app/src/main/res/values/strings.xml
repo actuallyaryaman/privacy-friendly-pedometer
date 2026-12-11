@@ -319,6 +319,7 @@
     <string name="pref_walking_mode_learning_active" translatable="false">org.secuso.privacyfriendlyactivitytracker.pref.walking_mode_learning_active</string>
     <string name="step_length">Step length:</string>
     <string name="walking_mode_active_ext"> (active)</string>
+    <string name="walking_mode_save_error">Could not save walking mode.</string>
     <string name="walking_mode_input_empty">Name and step length are required. Please fill in!</string>
     <string name="hint_walking_mode_name">Name</string>
     <string name="hint_walking_mode_step_length">Step length (Meters)</string>

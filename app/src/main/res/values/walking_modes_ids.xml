@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="walkingModesContainer" type="id" />
+    <item name="empty_view" type="id" />
+    <item name="walking_modes_list" type="id" />
+    <item name="add_walking_mode_btn" type="id" />
+</resources>
