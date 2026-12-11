@@ -18,15 +18,18 @@
 package org.a4real.pedometer.activities;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ExpandableListView;
 
 import org.a4real.pedometer.R;
 import org.a4real.pedometer.helpers.ExpandableListAdapter;
 import org.a4real.pedometer.helpers.HelpDataDump;
+import org.a4real.pedometer.ui.HelpHost;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author Karola Marky
@@ -40,12 +43,23 @@ public class HelpActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_help);
 
-        ExpandableListAdapter expandableListAdapter;
         HelpDataDump helpDataDump = new HelpDataDump(this);
+        LinkedHashMap<String, List<String>> expandableListDetail = helpDataDump.getDataGeneral();
 
+        View helpContainer = findViewById(R.id.helpContentContainer);
+        if (helpContainer instanceof HelpHost) {
+            List<HelpHost.Entry> entries = new ArrayList<>();
+            for (Map.Entry<String, List<String>> entry : expandableListDetail.entrySet()) {
+                entries.add(new HelpHost.Entry(entry.getKey(), entry.getValue()));
+            }
+            ((HelpHost) helpContainer).bindHelp(new HelpHost.Binding(entries));
+            overridePendingTransition(0, 0);
+            return;
+        }
+
+        ExpandableListAdapter expandableListAdapter;
         ExpandableListView generalExpandableListView = (ExpandableListView) findViewById(R.id.generalExpandableListView);
 
-        LinkedHashMap<String, List<String>> expandableListDetail = helpDataDump.getDataGeneral();
         List<String> expandableListTitleGeneral = new ArrayList<String>(expandableListDetail.keySet());
         expandableListAdapter = new ExpandableListAdapter(this, expandableListTitleGeneral, expandableListDetail);
         generalExpandableListView.setAdapter(expandableListAdapter);

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="helpContentContainer" type="id" />
+    <item name="generalExpandableListView" type="id" />
+    <item name="secusoWebsite" type="id" />
+    <item name="githubURL" type="id" />
+    <item name="textFieldVersionName" type="id" />
+    <item name="textViewLib" type="id" />
+</resources>
