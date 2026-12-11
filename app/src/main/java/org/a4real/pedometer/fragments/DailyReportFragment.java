@@ -29,6 +29,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
+import android.text.InputFilter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -45,6 +46,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import org.jetbrains.annotations.NotNull;
 import org.a4real.pedometer.Factory;
+import org.a4real.pedometer.backup.RestoreStartupRecovery;
 import org.a4real.pedometer.backup.RestoreTrackingPause;
 import org.a4real.pedometer.R;
 import org.a4real.pedometer.adapters.ReportAdapter;
@@ -57,6 +59,7 @@ import org.a4real.pedometer.persistence.StepCountPersistenceHelper;
 import org.a4real.pedometer.persistence.WalkingModePersistenceHelper;
 import org.a4real.pedometer.services.AbstractStepDetectorService;
 import org.a4real.pedometer.services.MovementSpeedService;
+import org.a4real.pedometer.ui.StepCorrectionHost;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
 
 import java.text.SimpleDateFormat;
@@ -93,6 +96,8 @@ public class DailyReportFragment extends Fragment implements ReportAdapter.OnIte
     private ActivityDayChart activityChart;
     private final List<Object> reports = new ArrayList<>();
     private Calendar day;
+    private StepCorrectionHost mStepCorrectionHost;
+    private static final int MAX_CORRECT_STEPS_DIGITS = 5;
     private boolean generatingReports;
     private Map<Integer, WalkingMode> menuWalkingModes;
     private int menuCorrectStepId;
@@ -166,6 +171,15 @@ public class DailyReportFragment extends Fragment implements ReportAdapter.OnIte
         View view = inflater.inflate(R.layout.fragment_daily_report, container, false);
 
         mRecyclerView = view.findViewById(R.id.my_recycler_view);
+
+        ViewGroup correctionContainer = view.findViewById(R.id.step_correction_container);
+        if (correctionContainer != null) {
+            View correctionView = inflater.inflate(R.layout.step_correction, correctionContainer, false);
+            correctionContainer.addView(correctionView);
+            if (correctionView instanceof StepCorrectionHost) {
+                mStepCorrectionHost = (StepCorrectionHost) correctionView;
+            }
+        }
 
         // Generate the reports
         generateReports(false);
@@ -596,59 +610,113 @@ public class DailyReportFragment extends Fragment implements ReportAdapter.OnIte
             WalkingMode walkingMode = menuWalkingModes.get(id);
             WalkingModePersistenceHelper.setActiveMode(walkingMode, getContext());
         }else if(id == menuCorrectStepId){
-            AlertDialog.Builder alert = new AlertDialog.Builder(this.getContext(), R.style.AppTheme_Dialog);
-            LayoutInflater inflater = getActivity().getLayoutInflater();
-            final View dialogLayout = inflater.inflate(R.layout.dialog_correct_steps, null);
-            final EditText edittext = dialogLayout.findViewById(R.id.steps);
-            edittext.setText(String.valueOf(getStepCountInclNonSavedSteps(day)));
-            alert.setMessage(getString(R.string.correct_steps_dialog_message));
-            alert.setTitle(getString(R.string.correct_steps_dialog_title));
-            alert.setView(dialogLayout);
-            alert.setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(DialogInterface dialog, int which) {
-                /* Nothing to do here, we will set an on click listener later
-                That allows us to handle the dismiss */
-                }
-            });
-            alert.setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface dialog, int whichButton) {/* nothing to do here */}
-            });
-            final AlertDialog alertDialog = alert.create();
-            alertDialog.show();
-            alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    try {
-                        int steps_new = Integer.parseInt(edittext.getText().toString());
-                        int steps_saved = getStepCountInclNonSavedSteps(day);
-                        int diff = steps_new - steps_saved;
-                        StepCount stepCount = StepCountPersistenceHelper.getLastStepCountEntryForDay(day, getContext());
-                        if(stepCount == null){
-                            stepCount = new StepCount();
-                            stepCount.setStartTime(day.getTime().getTime());
-                            stepCount.setEndTime(day.getTime().getTime());
-                            stepCount.setStepCount(diff);
-                            stepCount.setWalkingMode(WalkingModePersistenceHelper.getActiveMode(getContext()));
-                            StepCountPersistenceHelper.storeStepCount(stepCount, getContext());
-                        }else {
-                            stepCount.setStepCount(stepCount.getStepCount() + diff);
-                            StepCountPersistenceHelper.updateStepCount(stepCount, getContext());
-                        }
-                        generateReports(false);
-                        alertDialog.dismiss();
-                    }catch (NumberFormatException e){
-                        alertDialog.dismiss();
-                    }
-                }
-            });
+            showStepCorrection();
         }
     }
 
-    private int getStepCountInclNonSavedSteps(Calendar day){
-        int steps = StepCountPersistenceHelper.getStepCountForDay(day, getContext());
-        if (this.isTodayShown() && myBinder != null) {
-            // Today is shown. Add the steps which are not in database.
+    private void showStepCorrection() {
+        Context context = getContext();
+        if (context == null || getView() == null || RestoreTrackingPause.isPaused()
+                || RestoreStartupRecovery.isBlocking(context)) {
+            return;
+        }
+        final Calendar capturedDay = (Calendar) day.clone();
+        int initialSteps = getStepCountInclNonSavedSteps((Calendar) capturedDay.clone());
+        if (mStepCorrectionHost != null) {
+            mStepCorrectionHost.showStepCorrection(initialSteps, MAX_CORRECT_STEPS_DIGITS, new StepCorrectionHost.Actions() {
+                @Override
+                public int onSave(int steps) {
+                    return applyStepCorrection(capturedDay, steps);
+                }
+            });
+        } else {
+            showLegacyStepCorrection(capturedDay, initialSteps);
+        }
+    }
+
+    private void showLegacyStepCorrection(final Calendar capturedDay, int initialSteps) {
+        AlertDialog.Builder alert = new AlertDialog.Builder(this.getContext(), R.style.AppTheme_Dialog);
+        LayoutInflater inflater = getActivity().getLayoutInflater();
+        final View dialogLayout = inflater.inflate(R.layout.dialog_correct_steps, null);
+        final EditText edittext = dialogLayout.findViewById(R.id.steps);
+        InputFilter[] filters = edittext.getFilters();
+        edittext.setFilters(new InputFilter[0]);
+        edittext.setText(String.valueOf(initialSteps));
+        edittext.setFilters(filters);
+        alert.setMessage(getString(R.string.correct_steps_dialog_message));
+        alert.setTitle(getString(R.string.correct_steps_dialog_title));
+        alert.setView(dialogLayout);
+        alert.setPositiveButton(R.string.save, null);
+        alert.setNegativeButton(android.R.string.cancel, null);
+        final AlertDialog alertDialog = alert.create();
+        alertDialog.show();
+        alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int stepsNew;
+                try {
+                    stepsNew = Integer.parseInt(edittext.getText().toString());
+                } catch (NumberFormatException e) {
+                    edittext.setError(getString(R.string.correct_steps_dialog_message));
+                    return;
+                }
+                int errorRes = applyStepCorrection(capturedDay, stepsNew);
+                if (errorRes == StepCorrectionHost.SAVE_OK) {
+                    alertDialog.dismiss();
+                } else {
+                    edittext.setError(getString(errorRes));
+                }
+            }
+        });
+    }
+
+    private int applyStepCorrection(Calendar capturedDay, int stepsNew) {
+        if (stepsNew < 0) {
+            return R.string.correct_steps_dialog_message;
+        }
+        Context context = getContext();
+        if (context == null || getView() == null || !isAdded()) {
+            return R.string.operation_failed;
+        }
+        if (!isSameDay(this.day, capturedDay)) {
+            return R.string.operation_failed;
+        }
+        if (RestoreTrackingPause.isPaused() || RestoreStartupRecovery.isBlocking(context)) {
+            return R.string.restore_recovery_message;
+        }
+        Calendar attributionDay = (Calendar) capturedDay.clone();
+        int stepsSaved = getStepCountInclNonSavedSteps(attributionDay);
+        long diff = (long) stepsNew - stepsSaved;
+        StepCount stepCount = StepCountPersistenceHelper.getLastStepCountEntryForDay(attributionDay, context);
+        long correctedCount = stepCount == null ? diff : stepCount.getStepCount() + diff;
+        if (correctedCount < Integer.MIN_VALUE || correctedCount > Integer.MAX_VALUE) {
+            return R.string.operation_failed;
+        }
+        if (stepCount == null) {
+            stepCount = new StepCount();
+            stepCount.setStartTime(attributionDay.getTime().getTime());
+            stepCount.setEndTime(attributionDay.getTime().getTime());
+            stepCount.setStepCount((int) correctedCount);
+            stepCount.setWalkingMode(WalkingModePersistenceHelper.getActiveMode(context));
+            StepCountPersistenceHelper.storeStepCount(stepCount, context);
+        } else {
+            stepCount.setStepCount((int) correctedCount);
+            StepCountPersistenceHelper.updateStepCount(stepCount, context);
+        }
+        generateReports(false);
+        return StepCorrectionHost.SAVE_OK;
+    }
+
+    private boolean isSameDay(Calendar first, Calendar second) {
+        return first != null && second != null
+                && first.get(Calendar.YEAR) == second.get(Calendar.YEAR)
+                && first.get(Calendar.MONTH) == second.get(Calendar.MONTH)
+                && first.get(Calendar.DAY_OF_MONTH) == second.get(Calendar.DAY_OF_MONTH);
+    }
+
+    private int getStepCountInclNonSavedSteps(Calendar targetDay) {
+        int steps = StepCountPersistenceHelper.getStepCountForDay(targetDay, getContext());
+        if (isSameDay(Calendar.getInstance(), targetDay) && myBinder != null) {
             steps += myBinder.stepsSinceLastSave();
         }
         return steps;
