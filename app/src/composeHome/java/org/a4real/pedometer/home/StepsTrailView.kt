@@ -55,9 +55,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
@@ -98,58 +101,12 @@ class StepsTrailView @JvmOverloads constructor(
     }
 }
 
-private data class StepsTrailPalette(
-    val surface: Color,
-    val ink: Color,
-    val muted: Color,
-    val accent: Color,
-    val track: Color,
-)
-
-@Composable
-private fun stepsTrailPalette(): StepsTrailPalette {
-    val context = LocalContext.current
-    val dark = remember(context) { isDarkHostTheme(context) }
-    return if (dark) {
-        StepsTrailPalette(
-            surface = colorResource(R.color.steps_trail_dark_surface),
-            ink = colorResource(R.color.steps_trail_dark_ink),
-            muted = colorResource(R.color.steps_trail_dark_muted),
-            accent = colorResource(R.color.steps_trail_dark_accent),
-            track = colorResource(R.color.steps_trail_dark_track),
-        )
-    } else {
-        StepsTrailPalette(
-            surface = colorResource(R.color.steps_trail_surface),
-            ink = colorResource(R.color.steps_trail_ink),
-            muted = colorResource(R.color.steps_trail_muted),
-            accent = colorResource(R.color.steps_trail_accent),
-            track = colorResource(R.color.steps_trail_track),
-        )
-    }
-}
-
-private fun isDarkHostTheme(context: Context): Boolean {
-    val typed = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
-    val background = try {
-        typed.getColor(0, android.graphics.Color.WHITE)
-    } finally {
-        typed.recycle()
-    }
-    val luminance = (
-            0.299 * android.graphics.Color.red(background) +
-                    0.587 * android.graphics.Color.green(background) +
-                    0.114 * android.graphics.Color.blue(background)
-            ) / 255.0
-    return luminance < 0.5
-}
-
 @Composable
 private fun StepsTrailContent(
     anchor: View,
     binding: StepsTrailHost.Binding,
 ) {
-    val palette = stepsTrailPalette()
+    val palette = homePalette()
     val numbers = remember { NumberFormat.getIntegerInstance() }
     val steps = binding.steps.coerceAtLeast(0)
     val goal = binding.goal
@@ -245,14 +202,15 @@ private fun StepsTrailContent(
 private fun SummaryHeader(
     anchor: View,
     binding: StepsTrailHost.Binding,
-    palette: StepsTrailPalette,
+    palette: HomePalette,
 ) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TrailActionButton(
-            iconRes = R.drawable.ic_chevron_left_black_24dp,
+            iconRes = if (isRtl) R.drawable.ic_chevron_right_black_24dp else R.drawable.ic_chevron_left_black_24dp,
             label = stringResource(R.string.a11y_prev),
             enabled = binding.hasPrevious,
             tint = palette.ink,
@@ -286,7 +244,7 @@ private fun SummaryHeader(
             )
         }
         TrailActionButton(
-            iconRes = R.drawable.ic_chevron_right_black_24dp,
+            iconRes = if (isRtl) R.drawable.ic_chevron_left_black_24dp else R.drawable.ic_chevron_right_black_24dp,
             label = stringResource(R.string.a11y_next),
             enabled = binding.hasNext,
             tint = palette.ink,
@@ -338,7 +296,7 @@ private data class MenuEntry(
 private fun OverflowMenu(
     anchor: View,
     actions: StepsTrailHost.Actions,
-    palette: StepsTrailPalette,
+    palette: HomePalette,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -375,6 +333,8 @@ private fun OverflowMenu(
                 Column(
                     modifier = Modifier
                         .widthIn(min = 200.dp, max = 300.dp)
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState())
                         .shadow(8.dp, RoundedCornerShape(12.dp))
                         .background(palette.surface, RoundedCornerShape(12.dp))
                         .border(1.dp, palette.track, RoundedCornerShape(12.dp))
@@ -423,7 +383,7 @@ private fun OverflowMenu(
 @Composable
 private fun MetricsRow(
     binding: StepsTrailHost.Binding,
-    palette: StepsTrailPalette,
+    palette: HomePalette,
 ) {
     val context = LocalContext.current
     val distance = UnitHelper.formatKilometers(
@@ -470,7 +430,7 @@ private fun MetricItem(
     iconRes: Int,
     value: String,
     unit: String?,
-    palette: StepsTrailPalette,
+    palette: HomePalette,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(
