@@ -7,6 +7,44 @@
             android:name="org.a4real.pedometer.activities.MainActivity"
             android:theme="@style/ShellSystemBarTheme"
             tools:replace="android:theme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.TrainingActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.TrainingOverviewActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.DistanceMeasurementActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.WalkingModesActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.WalkingModeLearningActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.MotivationAlertTextsActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.AboutActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.PreferencesActivity"
+            android:theme="@style/TrailSecondaryTheme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.HelpActivity"
+            android:theme="@style/TrailSecondaryNoActionBarTheme"
+            tools:replace="android:theme" />
+        <activity
+            android:name="org.a4real.pedometer.activities.NotificationSettingsActivity"
+            android:exported="false"
+            android:label="@string/pref_header_notifications"
+            android:parentActivityName="org.a4real.pedometer.activities.PreferencesActivity"
+            android:theme="@style/TrailSecondaryTheme">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="org.a4real.pedometer.activities.PreferencesActivity" />
+        </activity>
     </application>
 
 </manifest>

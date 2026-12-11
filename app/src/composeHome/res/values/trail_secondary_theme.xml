@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TrailSecondaryTheme.Base" parent="AppTheme">
+        <item name="colorPrimary">@color/shell_toolbar_moss</item>
+        <item name="colorPrimaryDark">@color/shell_system_bar_status_dark</item>
+        <item name="colorAccent">@color/shell_toolbar_moss</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/shell_system_bar_status_dark</item>
+        <item name="android:navigationBarColor">@color/shell_system_bar_navigation_dark</item>
+    </style>
+
+    <style name="TrailSecondaryTheme" parent="TrailSecondaryTheme.Base" />
+
+    <style name="TrailSecondaryNoActionBarTheme" parent="TrailSecondaryTheme">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+    </style>
+</resources>

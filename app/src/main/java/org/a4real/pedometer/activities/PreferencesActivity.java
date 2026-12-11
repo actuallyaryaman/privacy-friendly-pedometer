@@ -45,6 +45,8 @@ import android.provider.OpenableColumns;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -60,6 +62,7 @@ import org.a4real.pedometer.backup.UpstreamBackupExporter;
 import org.a4real.pedometer.models.StepCount;
 import org.a4real.pedometer.persistence.StepCountPersistenceHelper;
 import org.a4real.pedometer.receivers.StepCountPersistenceReceiver;
+import org.a4real.pedometer.ui.SettingsLandingHost;
 import org.a4real.pedometer.utils.AndroidVersionHelper;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
 
@@ -69,6 +72,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -105,6 +109,7 @@ public class PreferencesActivity extends AppCompatPreferenceActivity implements 
     private long pendingUpstreamBackupTimestamp;
     private UpstreamBackupExporter upstreamBackupExporter;
     private boolean importCloseDialogShowing;
+    private SettingsLandingHost landingHost;
 
     /**
      * A preference value change listener that updates the preference's summary
@@ -191,16 +196,100 @@ public class PreferencesActivity extends AppCompatPreferenceActivity implements 
             pendingUpstreamBackupTimestamp = savedInstanceState.getLong(STATE_PENDING_UPSTREAM_BACKUP, 0L);
         }
         setupActionBar();
+        setupSettingsLanding(savedInstanceState);
+    }
+
+    private void setupSettingsLanding(Bundle savedInstanceState) {
+        if (isMultiPane() || getIntent().hasExtra(EXTRA_SHOW_FRAGMENT)) {
+            return;
+        }
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        View landingView = getLayoutInflater().inflate(R.layout.settings_landing, content, false);
+        if (!(landingView instanceof SettingsLandingHost)) {
+            return;
+        }
+        SettingsLandingHost host = (SettingsLandingHost) landingView;
+        host.hostCreate(savedInstanceState);
+        content.addView(landingView);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child != landingView) {
+                child.setVisibility(View.GONE);
+            }
+        }
+        List<SettingsLandingHost.Item> items = new ArrayList<>();
+        final List<Header> headers = new ArrayList<>();
+        loadHeadersFromResource(R.xml.pref_headers, headers);
+        for (Header header : headers) {
+            CharSequence title = header.title;
+            if (title == null && header.titleRes != 0) {
+                title = getString(header.titleRes);
+            }
+            CharSequence summary = header.summary;
+            if (summary == null && header.summaryRes != 0) {
+                summary = getString(header.summaryRes);
+            }
+            items.add(new SettingsLandingHost.Item(
+                    title == null ? "" : title.toString(),
+                    summary == null ? null : summary.toString(),
+                    header.iconRes));
+        }
+        landingHost = host;
+        host.bindSettingsLanding(
+                new SettingsLandingHost.Model(items),
+                new SettingsLandingHost.Actions() {
+                    @Override
+                    public void onHeaderSelected(int index) {
+                        if (index < 0 || index >= headers.size()) {
+                            return;
+                        }
+                        onHeaderClick(headers.get(index), index);
+                    }
+                });
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+        if (landingHost != null) {
+            landingHost.hostSaveInstanceState(outState);
+        }
         outState.putLong(STATE_PENDING_UPSTREAM_BACKUP, pendingUpstreamBackupTimestamp);
         super.onSaveInstanceState(outState);
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (landingHost != null) {
+            landingHost.hostStart();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (landingHost != null) {
+            landingHost.hostPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (landingHost != null) {
+            landingHost.hostStop();
+        }
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
+        if (landingHost != null) {
+            landingHost.hostDestroy();
+            landingHost = null;
+        }
         if (upstreamBackupExporter != null) {
             upstreamBackupExporter.close();
         }
@@ -349,6 +438,9 @@ public class PreferencesActivity extends AppCompatPreferenceActivity implements 
     @Override
     protected void onResume() {
         super.onResume();
+        if (landingHost != null) {
+            landingHost.hostResume();
+        }
         maybeOfferCloseAfterImport();
     }
 
@@ -404,6 +496,30 @@ public class PreferencesActivity extends AppCompatPreferenceActivity implements 
     @TargetApi(Build.VERSION_CODES.HONEYCOMB)
     public void onBuildHeaders(List<Header> target) {
         loadHeadersFromResource(R.xml.pref_headers, target);
+    }
+
+    @Override
+    public void onHeaderClick(Header header, int position) {
+        if (landingHost != null && !isMultiPane() && header != null && header.fragment != null
+                && NotificationPreferenceFragment.class.getName().equals(header.fragment)) {
+            Intent intent = new Intent();
+            intent.setClassName(getPackageName(),
+                    "org.a4real.pedometer.activities.NotificationSettingsActivity");
+            startActivity(intent);
+            return;
+        }
+        super.onHeaderClick(header, position);
+    }
+
+    static void handleNotificationScheduleChanged(Context context) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean isEnabled = sharedPreferences.getBoolean(
+                context.getString(R.string.pref_notification_motivation_alert_enabled), true);
+        if (isEnabled) {
+            StepDetectionServiceHelper.startAllIfEnabled(context);
+        } else {
+            StepDetectionServiceHelper.stopAllIfNotRequired(context);
+        }
     }
 
     /**
@@ -869,12 +985,7 @@ public class PreferencesActivity extends AppCompatPreferenceActivity implements 
             }
             // Detect changes on preferences and update our internal variable
             if (key.equals(getString(R.string.pref_notification_motivation_alert_enabled)) || key.equals(getString(R.string.pref_notification_motivation_alert_time))) {
-                boolean isEnabled = sharedPreferences.getBoolean(getString(R.string.pref_notification_motivation_alert_enabled), true);
-                if (isEnabled) {
-                    StepDetectionServiceHelper.startAllIfEnabled(getActivity().getApplicationContext());
-                } else {
-                    StepDetectionServiceHelper.stopAllIfNotRequired(getActivity().getApplicationContext());
-                }
+                handleNotificationScheduleChanged(getActivity().getApplicationContext());
             }
         }
     }
