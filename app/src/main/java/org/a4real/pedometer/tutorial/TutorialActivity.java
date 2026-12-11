@@ -43,6 +43,7 @@ import org.a4real.pedometer.R;
 import org.a4real.pedometer.activities.MainActivity;
 import org.a4real.pedometer.activities.PermissionRequestActivity;
 import org.a4real.pedometer.activities.PreferencesActivity;
+import org.a4real.pedometer.ui.TutorialHost;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -62,6 +63,24 @@ public class TutorialActivity extends PermissionRequestActivity {
     private int[] layouts;
     private Button btnSkip, btnNext;
     private PrefManager prefManager;
+    private TutorialHost mTutorialHost;
+
+    private final TutorialHost.Actions mTutorialActions = new TutorialHost.Actions() {
+        @Override
+        public void onHomeClicked() {
+            launchHomeScreen();
+        }
+
+        @Override
+        public void onPreferencesClicked() {
+            launchPref();
+        }
+
+        @Override
+        public void onSensorsSlideShown() {
+            applySensorPreferences();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,6 +112,20 @@ public class TutorialActivity extends PermissionRequestActivity {
         }
 
         setContentView(R.layout.activity_tutorial);
+
+        View tutorialContainer = findViewById(R.id.tutorialContainer);
+        if (tutorialContainer instanceof TutorialHost) {
+            mTutorialHost = (TutorialHost) tutorialContainer;
+            layouts = new int[]{
+                    R.layout.tutorial_slide1,
+                    R.layout.tutorial_slide2,
+                    R.layout.tutorial_slide3,
+                    R.layout.tutorial_slide4,
+                    R.layout.tutorial_slide5};
+            mTutorialHost.bindTutorial(new TutorialHost.Binding(layouts, buildSensorText(), mTutorialActions));
+            changeStatusBarColor();
+            return;
+        }
 
         viewPager = findViewById(R.id.view_pager);
         dotsLayout = findViewById(R.id.layoutDots);
@@ -181,7 +214,11 @@ public class TutorialActivity extends PermissionRequestActivity {
             finish();
         } else {
             askPermissionsAndLaunch();
-            viewPager.setCurrentItem(layouts.length - 1);
+            if (viewPager != null) {
+                viewPager.setCurrentItem(layouts.length - 1);
+            } else if (mTutorialHost != null) {
+                mTutorialHost.showPage(layouts.length - 1);
+            }
             // startActivity(new Intent(TutorialActivity.this, PermissionRequestActivity.class));
         }
         // startActivity(new Intent(TutorialActivity.this, MainActivity.class));
@@ -241,6 +278,36 @@ public class TutorialActivity extends PermissionRequestActivity {
         }
     }
 
+    private String buildSensorText() {
+        PackageManager pm = getApplicationContext().getPackageManager();
+        StringBuilder sb = new StringBuilder();
+        if (pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_ACCELEROMETER)) {
+            sb.append("\n- ");
+            sb.append(getApplicationContext().getString(R.string.accelerometer));
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_DETECTOR)) {
+            sb.append("\n- ");
+            sb.append(getApplicationContext().getString(R.string.step_detector));
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER)) {
+            sb.append("\n- ");
+            sb.append(getApplicationContext().getString(R.string.step_counter));
+        }
+        return sb.toString();
+    }
+
+    private void applySensorPreferences() {
+        PackageManager pm = getApplicationContext().getPackageManager();
+        if (pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_DETECTOR)) {
+            //set hardware use to true
+            PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).edit().putBoolean(getApplicationContext().getString(R.string.pref_use_step_hardware), true).apply();
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER)) {
+            //set hardware use to true
+            PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).edit().putBoolean(getApplicationContext().getString(R.string.pref_use_step_hardware), true).apply();
+        }
+    }
+
     /**
      * View pager adapter
      */
@@ -256,27 +323,9 @@ public class TutorialActivity extends PermissionRequestActivity {
 
             View view = layoutInflater.inflate(layouts[position], container, false);
             if(position+1 == layouts.length){
-                PackageManager pm = getApplicationContext().getPackageManager();
-
                 TextView list = view.findViewById(R.id.tutorial_detectors);
-                StringBuffer sb = new StringBuffer();
-                if(pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_ACCELEROMETER)) {
-                    sb.append("\n- ");
-                    sb.append(getApplicationContext().getString(R.string.accelerometer));
-                }
-                if(pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_DETECTOR)) {
-                    sb.append("\n- ");
-                    sb.append(getApplicationContext().getString(R.string.step_detector));
-                    //set hardware use to true
-                    PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).edit().putBoolean(getApplicationContext().getString(R.string.pref_use_step_hardware), true).apply();
-                }
-                if(pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_STEP_COUNTER)) {
-                    sb.append("\n- ");
-                    sb.append(getApplicationContext().getString(R.string.step_counter));
-                    //set hardware use to true
-                    PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).edit().putBoolean(getApplicationContext().getString(R.string.pref_use_step_hardware), true).apply();
-                }
-                list.setText(sb.toString());
+                list.setText(buildSensorText());
+                applySensorPreferences();
             }
 
             container.addView(view);
