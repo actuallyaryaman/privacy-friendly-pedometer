@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="walkingModeLearningContainer" type="id" />
+    <item name="walking_mode_learning_steps" type="id" />
+    <item name="walking_mode_learning_distance" type="id" />
+    <item name="walking_mode_learning_distance_title" type="id" />
+    <item name="walking_mode_learning_stop_button" type="id" />
+    <item name="motivationAlertTextsContainer" type="id" />
+    <item name="motivation_text_list" type="id" />
+    <item name="add_motivation_text_btn" type="id" />
+</resources>

@@ -42,6 +42,7 @@ import org.a4real.pedometer.models.WalkingMode;
 import org.a4real.pedometer.persistence.StepCountPersistenceHelper;
 import org.a4real.pedometer.persistence.WalkingModePersistenceHelper;
 import org.a4real.pedometer.services.AbstractStepDetectorService;
+import org.a4real.pedometer.ui.WalkingModeLearningHost;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
 import org.a4real.pedometer.utils.UnitHelper;
 
@@ -66,6 +67,14 @@ public class WalkingModeLearningActivity extends AppCompatActivity implements Vi
     private final double distance = 100;
 
     private TextView mTextViewSteps;
+    private WalkingModeLearningHost mWalkingModeLearningHost;
+
+    private final WalkingModeLearningHost.Actions mWalkingModeLearningActions = new WalkingModeLearningHost.Actions() {
+        @Override
+        public void onStopClicked() {
+            stopLearning();
+        }
+    };
 
     private AbstractStepDetectorService.StepDetectorBinder myBinder;
     private final ServiceConnection mServiceConnection = new ServiceConnection() {
@@ -73,6 +82,7 @@ public class WalkingModeLearningActivity extends AppCompatActivity implements Vi
         @Override
         public void onServiceDisconnected(ComponentName name) {
             myBinder = null;
+            updateView();
         }
 
         @Override
@@ -87,6 +97,10 @@ public class WalkingModeLearningActivity extends AppCompatActivity implements Vi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_walking_mode_learning);
+        View learningContainer = findViewById(R.id.walkingModeLearningContainer);
+        if (learningContainer instanceof WalkingModeLearningHost) {
+            mWalkingModeLearningHost = (WalkingModeLearningHost) learningContainer;
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // get current training instance
         long walkingModeId = getIntent().getLongExtra(EXTRA_WALKING_MODE_ID, 0);
@@ -97,6 +111,8 @@ public class WalkingModeLearningActivity extends AppCompatActivity implements Vi
             Intent intent = new Intent(this, WalkingModesActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
             startActivity(intent);
+            finish();
+            return;
         }
 
         SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
@@ -175,7 +191,17 @@ public class WalkingModeLearningActivity extends AppCompatActivity implements Vi
     }
 
     protected void updateView() {
-        mTextViewSteps.setText(String.valueOf(this.stepCount));
+        if (mWalkingModeLearningHost != null) {
+            mWalkingModeLearningHost.bindLearning(new WalkingModeLearningHost.Binding(
+                    String.valueOf(this.stepCount),
+                    String.valueOf(UnitHelper.metersToUsersLengthUnit(this.distance, this)),
+                    UnitHelper.usersLengthDescriptionForMeters(this),
+                    mWalkingModeLearningActions));
+            return;
+        }
+        if (mTextViewSteps != null) {
+            mTextViewSteps.setText(String.valueOf(this.stepCount));
+        }
     }
 
     protected void stopLearning() {
