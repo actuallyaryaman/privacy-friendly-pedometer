@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -55,8 +56,6 @@ import org.a4real.pedometer.R
 import org.a4real.pedometer.models.ActivityChart
 import org.a4real.pedometer.models.ActivityDayChart
 import org.a4real.pedometer.utils.UnitHelper
-import java.text.DecimalFormat
-import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -80,6 +79,11 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
     val selectedEntryIndex = selectedIndex?.takeIf { snapshot.entries.getOrNull(it) != null }
     val selectedEntry = selectedEntryIndex?.let { snapshot.entries[it] }
     val goalReachedText = stringResource(R.string.period_plot_goal_reached)
+    val previousAction = stringResource(R.string.activity_plot_action_previous)
+    val nextAction = stringResource(R.string.activity_plot_action_next)
+    val selectableIndices = remember(snapshot) {
+        snapshot.entries.indices.filter { snapshot.entries[it].label.isNotBlank() }
+    }
     val selectedText = when {
         selectedEntry == null -> stringResource(R.string.period_plot_selected_hint)
         selectedEntry.value == null -> stringResource(
@@ -161,6 +165,8 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                 val tickLayouts = snapshot.tickLabels.map { tick ->
                     measurer.measure(tick, tickTextStyle, maxLines = 1, softWrap = false)
                 }
+                val widestTick = tickLayouts.maxOfOrNull { it.size.width } ?: 0
+                val gutter = widestTick + with(density) { 6.dp.toPx() }
                 val labelLayouts = snapshot.entries.map { entry ->
                     if (entry.label.isBlank()) {
                         null
@@ -169,7 +175,7 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                     }
                 }
                 val plotWidthPx = with(density) {
-                    maxWidth.toPx() - 54.dp.toPx() - 10.dp.toPx()
+                    maxWidth.toPx() - gutter - 10.dp.toPx()
                 }
                 val slotPx = if (snapshot.entries.isEmpty()) {
                     0f
@@ -189,6 +195,7 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                     labels = labelLayouts,
                     step = step,
                     lastLabelIndex = snapshot.entries.indexOfLast { it.label.isNotBlank() },
+                    gutter = gutter,
                 )
             }
             var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -197,13 +204,37 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                     .fillMaxWidth()
                     .height(canvasHeight)
                     .onSizeChanged { canvasSize = it }
-                    .semantics { contentDescription = selectedText }
-                    .pointerInput(snapshot.entries) {
+                    .semantics {
+                        contentDescription = selectedText
+                        if (selectedEntry != null) {
+                            stateDescription = selectedText
+                        }
+                    }
+                    .plotCustomActions(
+                        previousLabel = previousAction,
+                        nextLabel = nextAction,
+                        onPrevious = {
+                            selectedIndex = stepSelectableIndex(
+                                selectedIndex,
+                                selectableIndices,
+                                false,
+                            )
+                        },
+                        onNext = {
+                            selectedIndex = stepSelectableIndex(
+                                selectedIndex,
+                                selectableIndices,
+                                true,
+                            )
+                        },
+                    )
+                    .pointerInput(snapshot.entries, labelCache) {
                         detectTapGestures(onTap = { offset ->
                             if (canvasSize.width > 0 && canvasSize.height > 0) {
                                 val geo = periodGeometry(
                                     Size(canvasSize.width.toFloat(), canvasSize.height.toFloat()),
                                     density,
+                                    labelCache.gutter,
                                 )
                                 if (offset.x in geo.left..geo.right &&
                                     offset.y in geo.top..geo.bottom &&
@@ -223,10 +254,11 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                         })
                     },
             ) {
-                val geo = periodGeometry(size, density)
+                val geo = periodGeometry(size, density, labelCache.gutter)
                 if (geo.width > 0f && geo.height > 0f) {
                     val slotWidth = geo.width / snapshot.entries.size
                     val barWidth = slotWidth * 0.58f
+                    var lastTickCenter = Float.NaN
                     labelCache.ticks.forEachIndexed { tickIndex, layout ->
                         val fraction = tickIndex / 4f
                         val y = geo.bottom - geo.height * fraction
@@ -238,13 +270,18 @@ fun PeriodActivityPlot(chart: ActivityChart, modifier: Modifier = Modifier) {
                                 strokeWidth = 1.dp.toPx(),
                             )
                         }
-                        drawText(
-                            textLayoutResult = layout,
-                            topLeft = Offset(
-                                geo.left - layout.size.width - 6.dp.toPx(),
-                                y - layout.size.height / 2f,
-                            ),
-                        )
+                        if (lastTickCenter.isNaN() ||
+                            abs(y - lastTickCenter) >= layout.size.height + 2.dp.toPx()
+                        ) {
+                            drawText(
+                                textLayoutResult = layout,
+                                topLeft = Offset(
+                                    (geo.left - layout.size.width - 6.dp.toPx()).coerceAtLeast(0f),
+                                    y - layout.size.height / 2f,
+                                ),
+                            )
+                            lastTickCenter = y
+                        }
                     }
                     drawLine(
                         color = palette.track,
@@ -353,6 +390,7 @@ private data class PeriodLabelCache(
     val labels: List<TextLayoutResult?>,
     val step: Int,
     val lastLabelIndex: Int,
+    val gutter: Float,
 )
 
 private data class PeriodPalette(
@@ -475,56 +513,39 @@ private fun periodSnapshot(
     goal: Int,
     context: Context,
 ): PeriodSnapshot {
-    val metricLabel = when (type) {
-        ActivityDayChart.DataType.DISTANCE -> context.getString(R.string.action_distance)
-        ActivityDayChart.DataType.CALORIES -> context.getString(R.string.calories)
-        ActivityDayChart.DataType.STEPS -> context.getString(R.string.steps)
-    }
-    val unitSuffix = if (type == ActivityDayChart.DataType.DISTANCE) {
-        UnitHelper.usersLengthDescriptionShort(context)
-    } else {
-        metricLabel
-    }
-    val integerFormat = NumberFormat.getIntegerInstance()
-    val distanceFormat = DecimalFormat("###,###,##0.0")
-    val formatValue: (Double) -> String = { value ->
-        if (type == ActivityDayChart.DataType.DISTANCE) {
-            if (value == 0.0) "0" else distanceFormat.format(value)
-        } else {
-            integerFormat.format(value)
-        }
-    }
+    val energy = plotEnergyScale(context)
+    val unitSuffix = plotUnitLabel(context, type, energy)
     val goalShown = type == ActivityDayChart.DataType.STEPS && goal > 0
-    val entries = source.entries.map { entry ->
-        val converted = entry.value?.takeIf { it.isFinite() }?.let { raw ->
-            val convertedValue = if (type == ActivityDayChart.DataType.DISTANCE) {
-                UnitHelper.kilometerToUsersLengthUnit(
-                    UnitHelper.metersToKilometers(raw),
-                    context,
-                )
-            } else {
-                raw
+    val converted = source.entries.map { entry ->
+        val raw = entry.value?.takeIf { it.isFinite() }
+        val value = raw?.let {
+            when (type) {
+                ActivityDayChart.DataType.DISTANCE ->
+                    UnitHelper.kilometerToUsersLengthUnit(UnitHelper.metersToKilometers(it), context)
+                ActivityDayChart.DataType.CALORIES -> it * energy.factor
+                ActivityDayChart.DataType.STEPS -> it
             }
-            convertedValue.takeIf { it.isFinite() }?.coerceAtLeast(0.0)
-        }
+        }?.takeIf { it.isFinite() }?.coerceAtLeast(0.0)
+        entry.key.orEmpty() to value
+    }
+    val maxValue = converted.maxOfOrNull { it.second ?: 0.0 } ?: 0.0
+    val scaleMax = niceCeiling(maxOf(maxValue, if (goalShown) goal.toDouble() else 0.0)).let {
+        if (type == ActivityDayChart.DataType.STEPS) it.coerceAtLeast(4.0) else it
+    }
+    val format = plotNumberFormat(type, scaleMax)
+    val entries = converted.map { (label, value) ->
         PeriodEntry(
-            label = entry.key.orEmpty(),
-            value = converted,
-            displayValue = converted?.let { "${formatValue(it)} $unitSuffix" },
-            goalReached = goalShown && converted != null && converted >= goal.toDouble(),
+            label = label,
+            value = value,
+            displayValue = value?.let { "${format.format(it)} $unitSuffix" },
+            goalReached = goalShown && value != null && value >= goal.toDouble(),
         )
     }
-    val maxValue = entries.maxOfOrNull { it.value ?: 0.0 } ?: 0.0
-    val scaleMax = niceCeiling(maxOf(maxValue, if (goalShown) goal.toDouble() else 0.0))
     return PeriodSnapshot(
         entries = entries,
         scaleMax = scaleMax,
-        tickLabels = (0..4).map { formatValue(scaleMax * it / 4.0) },
-        legendLabel = if (type == ActivityDayChart.DataType.DISTANCE) {
-            "$metricLabel ($unitSuffix)"
-        } else {
-            metricLabel
-        },
+        tickLabels = (0..4).map { format.format(scaleMax * it / 4.0) },
+        legendLabel = plotLegendLabel(context, type, unitSuffix),
         goalShown = goalShown,
         goalValue = goal.toDouble(),
     )
@@ -546,11 +567,11 @@ private fun niceCeiling(value: Double): Double {
     return nice * power
 }
 
-private fun periodGeometry(size: Size, density: Density): PeriodGeometry = with(density) {
+private fun periodGeometry(size: Size, density: Density, gutter: Float): PeriodGeometry = with(density) {
     PeriodGeometry(
-        left = 54.dp.toPx(),
+        left = gutter,
         top = 10.dp.toPx(),
-        right = (size.width - 10.dp.toPx()).coerceAtLeast(54.dp.toPx()),
+        right = (size.width - 10.dp.toPx()).coerceAtLeast(gutter),
         bottom = (size.height - 26.dp.toPx()).coerceAtLeast(10.dp.toPx()),
     )
 }
