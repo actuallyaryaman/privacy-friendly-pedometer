@@ -60,8 +60,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -94,7 +95,8 @@ fun DayActivityPlot(
         ActivityDayChart.DataType.CALORIES -> chart.calories
         else -> chart.steps
     } ?: emptyMap()
-    val model = buildDayPlotModel(type, dataMap, chart.goal, context)
+    val energy = plotEnergyScale(context)
+    val model = buildDayPlotModel(type, dataMap, chart.goal, context, energy)
     val palette = DayPlotPalette(
         line = colorResource(R.color.day_plot_line),
         grid = colorResource(R.color.day_plot_grid),
@@ -105,32 +107,53 @@ fun DayActivityPlot(
         selection = colorResource(R.color.day_plot_selection),
     )
     val metrics = remember(density) { DayPlotMetrics(density) }
-    val metricLabel = when (type) {
-        ActivityDayChart.DataType.DISTANCE -> stringResource(R.string.action_distance)
-        ActivityDayChart.DataType.CALORIES -> stringResource(R.string.action_calories)
-        else -> stringResource(R.string.steps)
+    val metricLabel = plotMetricLabel(context, type)
+    val unitLabel = plotUnitLabel(context, type, energy)
+    val legendLabel = plotLegendLabel(context, type, unitLabel)
+    val valueFormat = plotNumberFormat(type, model.axisMax)
+    val axisStyle = TextStyle(color = palette.muted, fontSize = 10.sp)
+    val yTickLayouts = model.yTicks.map { tick ->
+        measurer.measure(valueFormat.format(tick), axisStyle)
     }
-    val unitLabel = when (type) {
-        ActivityDayChart.DataType.DISTANCE -> UnitHelper.usersLengthDescriptionShort(context)
-        ActivityDayChart.DataType.CALORIES -> stringResource(R.string.summary_card_kilocalories)
-        else -> stringResource(R.string.steps)
+    val widestYLabel = yTickLayouts.maxOfOrNull { it.size.width } ?: 0
+    val gutter = (widestYLabel + metrics.yLabelGap).coerceAtLeast(metrics.minLeftInset)
+    val selectablePositions = model.points.map { it.position }
+    var selectedPosition by remember(model) { mutableStateOf<Int?>(null) }
+    val selectedPoint = selectedPosition?.let { position ->
+        model.points.firstOrNull { it.position == position }
     }
-    val valueFormat = remember(type) { plotValueFormat(type) }
-    var selected by remember(model) { mutableStateOf<DayPlotPoint?>(null) }
+    val selectedText = selectedPoint?.let { point ->
+        val valueText = stringResource(
+            R.string.day_plot_value_unit,
+            valueFormat.format(point.value),
+            unitLabel,
+        )
+        val info = stringResource(R.string.day_plot_separator, point.label, valueText)
+        point.modeName?.let {
+            stringResource(R.string.day_plot_separator, info, it)
+        } ?: info
+    }
     val summaryDescription = stringResource(R.string.day_plot_a11y_summary, metricLabel)
+    val previousAction = stringResource(R.string.activity_plot_action_previous)
+    val nextAction = stringResource(R.string.activity_plot_action_next)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
-                .semantics { contentDescription = summaryDescription }
-                .pointerInput(model, metrics) {
+                .semantics {
+                    contentDescription = summaryDescription
+                    if (selectedText != null) {
+                        stateDescription = selectedText
+                    }
+                }
+                .pointerInput(model, metrics, gutter) {
                     detectTapGestures { position ->
                         if (model.points.isEmpty()) {
                             return@detectTapGestures
                         }
-                        val left = metrics.leftInset
+                        val left = gutter
                         val right = (size.width - metrics.rightInset).coerceAtLeast(left)
                         val plotWidth = (right - left).coerceAtLeast(1f)
                         val labelCount = model.labels.size
@@ -140,13 +163,42 @@ fun DayActivityPlot(
                         } else {
                             (x - left) / plotWidth * (labelCount - 1)
                         }
-                        selected = model.points.minByOrNull { abs(it.position - target) }
+                        selectedPosition = model.points.minByOrNull {
+                            abs(it.position - target)
+                        }?.position
                     }
                 }
+                .plotCustomActions(
+                    previousLabel = previousAction,
+                    nextLabel = nextAction,
+                    onPrevious = {
+                        selectedPosition = stepSelectableIndex(
+                            selectedPosition,
+                            selectablePositions,
+                            false,
+                        )
+                    },
+                    onNext = {
+                        selectedPosition = stepSelectableIndex(
+                            selectedPosition,
+                            selectablePositions,
+                            true,
+                        )
+                    },
+                )
                 .drawWithCache {
-                    val geometry = DayPlotGeometry(size, model.labels.size, metrics)
-                    val drawing = buildDayPlotDrawing(model, geometry, measurer, palette, valueFormat)
+                    val drawing = buildDayPlotDrawing(
+                        model = model,
+                        size = size,
+                        metrics = metrics,
+                        gutter = gutter,
+                        yTickLayouts = yTickLayouts,
+                        measurer = measurer,
+                        palette = palette,
+                        valueFormat = valueFormat,
+                    )
                     onDrawBehind {
+                        val geometry = drawing.geometry
                         drawing.yLabels.forEach { entry ->
                             drawLine(
                                 color = palette.grid,
@@ -203,25 +255,40 @@ fun DayActivityPlot(
                             end = Offset(geometry.left, geometry.bottom),
                             strokeWidth = metrics.gridWidth,
                         )
+                        var lastLabelCenter = Float.NaN
                         drawing.yLabels.forEach { entry ->
-                            drawText(
-                                textLayoutResult = entry.first,
-                                topLeft = Offset(
-                                    geometry.left - metrics.yLabelGap - entry.first.size.width,
-                                    entry.second - entry.first.size.height / 2f,
-                                ),
-                            )
+                            val layout = entry.first
+                            val center = entry.second
+                            if (lastLabelCenter.isNaN() ||
+                                abs(center - lastLabelCenter) >= layout.size.height + metrics.yLabelSpacing
+                            ) {
+                                drawText(
+                                    textLayoutResult = layout,
+                                    topLeft = Offset(
+                                        geometry.left - metrics.yLabelGap - layout.size.width,
+                                        center - layout.size.height / 2f,
+                                    ),
+                                )
+                                lastLabelCenter = center
+                            }
                         }
                         drawing.xLabels.forEach { entry ->
+                            val layout = entry.first
                             drawText(
-                                textLayoutResult = entry.first,
+                                textLayoutResult = layout,
                                 topLeft = Offset(
-                                    (entry.second - entry.first.size.width / 2f).coerceIn(0f, (size.width - entry.first.size.width).coerceAtLeast(0f)),
+                                    (entry.second - layout.size.width / 2f).coerceIn(
+                                        0f,
+                                        (size.width - layout.size.width).coerceAtLeast(0f),
+                                    ),
                                     geometry.bottom + metrics.xLabelGap,
                                 ),
                             )
                         }
-                        val current = selected
+                        val currentPosition = selectedPosition
+                        val current = currentPosition?.let { position ->
+                            model.points.firstOrNull { it.position == position }
+                        }
                         if (current != null) {
                             val x = geometry.x(current.position)
                             val y = geometry.y(current.value, model.axisMax)
@@ -242,22 +309,13 @@ fun DayActivityPlot(
         ) {}
         Spacer(modifier = Modifier.height(8.dp))
         LegendRow(
-            entries = buildLegendEntries(model, metricLabel, palette, context),
+            entries = buildLegendEntries(model, legendLabel, palette, context),
             palette = palette,
         )
-        selected?.let { point ->
+        selectedText?.let { text ->
             Spacer(modifier = Modifier.height(8.dp))
-            val valueText = stringResource(
-                R.string.day_plot_value_unit,
-                valueFormat.format(point.value),
-                unitLabel,
-            )
-            val info = stringResource(R.string.day_plot_separator, point.label, valueText)
-            val infoWithMode = point.modeName?.let {
-                stringResource(R.string.day_plot_separator, info, it)
-            } ?: info
             BasicText(
-                text = infoWithMode,
+                text = text,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = TextStyle(
                     color = palette.text,
@@ -270,7 +328,7 @@ fun DayActivityPlot(
 }
 
 private class DayPlotMetrics(density: Density) {
-    val leftInset = with(density) { 42.dp.toPx() }
+    val minLeftInset = with(density) { 12.dp.toPx() }
     val rightInset = with(density) { 8.dp.toPx() }
     val topInset = with(density) { 10.dp.toPx() }
     val bottomInset = with(density) { 22.dp.toPx() }
@@ -282,6 +340,7 @@ private class DayPlotMetrics(density: Density) {
     val selectionRadius = with(density) { 4.dp.toPx() }
     val xLabelGap = with(density) { 4.dp.toPx() }
     val yLabelGap = with(density) { 6.dp.toPx() }
+    val yLabelSpacing = with(density) { 2.dp.toPx() }
     val dash = with(density) { floatArrayOf(6.dp.toPx(), 4.dp.toPx()) }
 }
 
@@ -289,12 +348,13 @@ private class DayPlotGeometry(
     size: Size,
     private val labelCount: Int,
     metrics: DayPlotMetrics,
+    leftInset: Float,
 ) {
-    val left = metrics.leftInset
+    val left = leftInset
     val right = (size.width - metrics.rightInset).coerceAtLeast(left)
     val top = metrics.topInset
     val bottom = (size.height - metrics.bottomInset).coerceAtLeast(top)
-    private val plotWidth = (right - left).coerceAtLeast(1f)
+    val plotWidth = (right - left).coerceAtLeast(1f)
     private val plotHeight = (bottom - top).coerceAtLeast(1f)
 
     fun x(index: Int): Float =
@@ -335,6 +395,7 @@ private data class DayPlotPalette(
 )
 
 private class DayPlotDrawing(
+    val geometry: DayPlotGeometry,
     val line: Path,
     val fills: List<Pair<Path, Color>>,
     val points: List<Offset>,
@@ -348,6 +409,7 @@ private fun buildDayPlotModel(
     dataMap: Map<String, ActivityChartDataSet?>,
     goal: Int,
     context: Context,
+    energy: PlotEnergyScale,
 ): DayPlotModel {
     val labels = ArrayList<String>(dataMap.size)
     val points = ArrayList<DayPlotPoint>()
@@ -364,6 +426,8 @@ private fun buildDayPlotModel(
                     UnitHelper.metersToKilometers(value),
                     context,
                 )
+            } else if (type == ActivityDayChart.DataType.CALORIES) {
+                value *= energy.factor
             }
             if (value.isFinite()) {
                 if (lastValue > value) {
@@ -397,7 +461,9 @@ private fun buildDayPlotModel(
     if (!padded.isFinite()) {
         padded = maxOf(maxValue, goalForAxis).coerceAtLeast(1.0)
     }
-    val step = niceStep(padded / 4.0)
+    val step = niceStep(padded / 4.0).let {
+        if (type == ActivityDayChart.DataType.STEPS) it.coerceAtLeast(1.0) else it
+    }
     var axisMax = if (step > 0) ceil(padded / step) * step else padded
     if (!axisMax.isFinite() || axisMax <= 0) {
         axisMax = padded
@@ -413,11 +479,20 @@ private fun buildDayPlotModel(
 
 private fun buildDayPlotDrawing(
     model: DayPlotModel,
-    geometry: DayPlotGeometry,
+    size: Size,
+    metrics: DayPlotMetrics,
+    gutter: Float,
+    yTickLayouts: List<TextLayoutResult>,
     measurer: TextMeasurer,
     palette: DayPlotPalette,
     valueFormat: NumberFormat,
 ): DayPlotDrawing {
+    val geometry = DayPlotGeometry(
+        size = size,
+        labelCount = model.labels.size,
+        metrics = metrics,
+        leftInset = gutter,
+    )
     val line = Path()
     val fills = ArrayList<Pair<Path, Color>>()
     val points = ArrayList<Offset>()
@@ -446,35 +521,33 @@ private fun buildDayPlotDrawing(
         previousPoint = point
         points.add(Offset(x, y))
     }
+    val yLabels = yTickLayouts.mapIndexed { index, layout ->
+        layout to geometry.y(model.yTicks[index], model.axisMax)
+    }
     val axisStyle = TextStyle(color = palette.muted, fontSize = 10.sp)
-    val yLabels = model.yTicks.map { tick ->
-        measurer.measure(valueFormat.format(tick), axisStyle) to geometry.y(tick, model.axisMax)
+    val measuredXLabels = model.labels.mapIndexed { index, label ->
+        index to measurer.measure(label, axisStyle)
     }
-    val xIndices = xLabelIndices(model.labels.size)
-    val xLabels = xIndices.map { index ->
-        measurer.measure(model.labels[index], axisStyle) to geometry.x(index)
+    val slot = if (model.labels.size > 1) {
+        geometry.plotWidth / (model.labels.size - 1)
+    } else {
+        geometry.plotWidth
     }
+    val widestXLabel = measuredXLabels.maxOfOrNull { it.second.size.width } ?: 0
+    val xStep = if (slot <= 0f) {
+        1
+    } else {
+        ceil((widestXLabel + metrics.xLabelGap * 2f) / slot).toInt().coerceAtLeast(1)
+    }
+    val xLabels = measuredXLabels
+        .filter { (index, _) -> index % xStep == 0 || index == model.labels.lastIndex }
+        .map { (index, layout) -> layout to geometry.x(index) }
     val goalY = if (model.type == ActivityDayChart.DataType.STEPS && model.labels.isNotEmpty()) {
         geometry.y(model.goal.toDouble(), model.axisMax)
     } else {
         null
     }
-    return DayPlotDrawing(line, fills, points, yLabels, xLabels, goalY)
-}
-
-private fun xLabelIndices(count: Int): List<Int> {
-    if (count <= 1) {
-        return if (count == 1) listOf(0) else emptyList()
-    }
-    val labelCount = minOf(count, 6)
-    val indices = ArrayList<Int>(labelCount)
-    for (i in 0 until labelCount) {
-        val index = (i * (count - 1) / (labelCount - 1).toFloat()).toInt()
-        if (!indices.contains(index)) {
-            indices.add(index)
-        }
-    }
-    return indices
+    return DayPlotDrawing(geometry, line, fills, points, yLabels, xLabels, goalY)
 }
 
 private fun niceStep(raw: Double): Double {
@@ -497,12 +570,6 @@ private fun niceStep(raw: Double): Double {
     return nice * magnitude
 }
 
-private fun plotValueFormat(type: ActivityDayChart.DataType): NumberFormat =
-    NumberFormat.getNumberInstance().apply {
-        maximumFractionDigits = if (type == ActivityDayChart.DataType.DISTANCE) 2 else 0
-        minimumFractionDigits = 0
-    }
-
 private data class LegendEntry(val label: String, val color: Color)
 
 private fun buildLegendEntries(
@@ -514,7 +581,12 @@ private fun buildLegendEntries(
     val entries = ArrayList<LegendEntry>()
     entries.add(LegendEntry(metricLabel, palette.line))
     if (model.type == ActivityDayChart.DataType.STEPS) {
-        entries.add(LegendEntry(context.getString(R.string.activity_summary_chart_legend_stepgoal), palette.goal))
+        entries.add(
+            LegendEntry(
+                context.getString(R.string.activity_summary_chart_legend_stepgoal),
+                palette.goal,
+            ),
+        )
     }
     val seen = HashSet<Int>()
     model.points.forEach { point ->
