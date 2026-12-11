@@ -45,6 +45,7 @@ import org.a4real.pedometer.persistence.StepCountPersistenceHelper;
 import org.a4real.pedometer.persistence.WalkingModePersistenceHelper;
 import org.a4real.pedometer.services.AbstractStepDetectorService;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
+import org.a4real.pedometer.ui.DistanceMeasurementHost;
 import org.a4real.pedometer.utils.UnitHelper;
 
 import java.util.ArrayList;
@@ -75,11 +76,24 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
     private Button buttonStop;
 
     private AbstractStepDetectorService.StepDetectorBinder myBinder;
+    private DistanceMeasurementHost mDistanceMeasurementHost;
+    private final DistanceMeasurementHost.Actions mDistanceMeasurementActions = new DistanceMeasurementHost.Actions() {
+        @Override
+        public void onStartClicked() {
+            startDistanceMeasurement();
+        }
+
+        @Override
+        public void onStopClicked() {
+            stopDistanceMeasurement();
+        }
+    };
     private final ServiceConnection mServiceConnection = new ServiceConnection() {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
             myBinder = null;
+            updateView();
         }
 
         @Override
@@ -94,6 +108,11 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_distance_measurement);
+
+        View content = findViewById(R.id.training_overview_activity);
+        if (content instanceof DistanceMeasurementHost) {
+            mDistanceMeasurementHost = (DistanceMeasurementHost) content;
+        }
 
         mTextViewDistance = findViewById(R.id.distance);
         mTextViewDistanceTitle = findViewById(R.id.distance_title);
@@ -184,7 +203,7 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
         if(this.start_timestamp == null){
             return;
         }
-        List<StepCount> stepCounts = new ArrayList<>(this.stepCounts);
+        List<StepCount> stepCounts = this.stepCounts == null ? new ArrayList<>() : new ArrayList<>(this.stepCounts);
         // Add the steps which are not in database.
         if (myBinder != null) {
             StepCount s = new StepCount();
@@ -209,16 +228,38 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
      * Updates the users view to current distance measurement.
      */
     protected void updateView() {
-        if(this.start_after_storing_steps || this.start_timestamp != null){
-            buttonStart.setVisibility(View.GONE);
-            buttonStop.setVisibility(View.VISIBLE);
-        }else{
-            buttonStart.setVisibility(View.VISIBLE);
-            buttonStop.setVisibility(View.GONE);
-        }
         UnitHelper.FormattedUnitPair distance = UnitHelper.formatKilometers(UnitHelper.metersToKilometers(this.distance), this);
-        mTextViewDistance.setText(distance.getValue());
-        mTextViewDistanceTitle.setText(distance.getUnit());
+        if (mDistanceMeasurementHost != null) {
+            mDistanceMeasurementHost.bindDistanceMeasurement(new DistanceMeasurementHost.Binding(
+                    distance.getValue(),
+                    distance.getUnit(),
+                    this.start_timestamp != null,
+                    this.start_after_storing_steps && this.start_timestamp == null,
+                    this.myBinder != null,
+                    mDistanceMeasurementActions));
+            return;
+        }
+        if(this.start_after_storing_steps || this.start_timestamp != null){
+            if (buttonStart != null) {
+                buttonStart.setVisibility(View.GONE);
+            }
+            if (buttonStop != null) {
+                buttonStop.setVisibility(View.VISIBLE);
+            }
+        }else{
+            if (buttonStart != null) {
+                buttonStart.setVisibility(View.VISIBLE);
+            }
+            if (buttonStop != null) {
+                buttonStop.setVisibility(View.GONE);
+            }
+        }
+        if (mTextViewDistance != null) {
+            mTextViewDistance.setText(distance.getValue());
+        }
+        if (mTextViewDistanceTitle != null) {
+            mTextViewDistanceTitle.setText(distance.getUnit());
+        }
     }
 
     /**
@@ -233,6 +274,17 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
         editor.putLong(getString(R.string.pref_distance_measurement_start_timestamp), -1);
         editor.apply();
         StepDetectionServiceHelper.stopAllIfNotRequired(this);
+        updateView();
+    }
+
+    /**
+     * Starts the distance measurement.
+     * The exact start timestamp is stored when the persistence service reports saved steps.
+     */
+    protected void startDistanceMeasurement() {
+        this.start_after_storing_steps = true;
+        // Start persistence service and wait for it before start counting steps
+        StepDetectionServiceHelper.startPersistenceService(this);
         updateView();
     }
 
@@ -255,7 +307,7 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (!menuWalkingModes.containsKey(item.getItemId())) {
+        if (menuWalkingModes == null || !menuWalkingModes.containsKey(item.getItemId())) {
             return false;
         }
         // update active walking mode
@@ -271,9 +323,7 @@ public class DistanceMeasurementActivity extends AppCompatActivity implements Vi
                 stopDistanceMeasurement();
                 break;
             case R.id.start_button:
-                this.start_after_storing_steps = true;
-                // Start persistence service and wait for it before start counting steps
-                StepDetectionServiceHelper.startPersistenceService(this);
+                startDistanceMeasurement();
                 break;
         }
     }

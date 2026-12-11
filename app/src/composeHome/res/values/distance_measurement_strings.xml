@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="distance_measurement_idle">No measurement running</string>
+    <string name="distance_measurement_starting">Starting measurement</string>
+    <string name="distance_measurement_measuring">Measuring</string>
+    <string name="distance_measurement_measuring_saved_only">Measuring — saved steps only</string>
+</resources>
