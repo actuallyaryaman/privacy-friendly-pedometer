@@ -127,18 +127,23 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
             case TYPE_CHART:
                 ActivityChart barChartData = (ActivityChart) mItems.get(position);
                 CombinedChartViewHolder barChartViewHolder = (CombinedChartViewHolder) holder;
-                barChartViewHolder.mTitleTextView.setText(barChartData.getTitle());
                 ActivityDayChart.DataType barDisplayedDataType = barChartData.getDisplayedDataType();
                 if (barDisplayedDataType == null) {
                     barDisplayedDataType = ActivityDayChart.DataType.STEPS;
                 }
                 bindChartControls(barChartViewHolder, barChartData.getTitle(), barDisplayedDataType);
                 if (barChartViewHolder.mActivityPlotHost != null) {
-                    barChartViewHolder.mChart.setVisibility(View.GONE);
+                    if (barChartViewHolder.mChart != null) {
+                        barChartViewHolder.mChart.setVisibility(View.GONE);
+                    }
                     barChartViewHolder.mActivityPlotContainer.setVisibility(View.VISIBLE);
                     barChartViewHolder.mActivityPlotHost.bindPeriod(barChartData);
                     break;
                 }
+                if (barChartViewHolder.mTitleTextView == null || barChartViewHolder.mChart == null) {
+                    break;
+                }
+                barChartViewHolder.mTitleTextView.setText(barChartData.getTitle());
 
                 int barChartI = 0;
                 ArrayList<String> barChartXValues = new ArrayList<>();
@@ -230,19 +235,23 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
             case TYPE_DAY_CHART:
                 ActivityDayChart chartData = (ActivityDayChart) mItems.get(position);
                 ChartViewHolder chartViewHolder = (ChartViewHolder) holder;
-                chartViewHolder.mTitleTextView.setText(chartData.getTitle());
                 ActivityDayChart.DataType dayDisplayedDataType = chartData.getDisplayedDataType();
                 if (dayDisplayedDataType == null) {
                     dayDisplayedDataType = ActivityDayChart.DataType.STEPS;
                 }
                 bindChartControls(chartViewHolder, chartData.getTitle(), dayDisplayedDataType);
                 if (chartViewHolder.mActivityPlotHost != null) {
-                    chartViewHolder.mChart.setVisibility(View.GONE);
+                    if (chartViewHolder.mChart != null) {
+                        chartViewHolder.mChart.setVisibility(View.GONE);
+                    }
                     chartViewHolder.mActivityPlotContainer.setVisibility(View.VISIBLE);
                     chartViewHolder.mActivityPlotHost.bindDay(chartData);
                     break;
                 }
-
+                if (chartViewHolder.mTitleTextView == null || chartViewHolder.mChart == null) {
+                    break;
+                }
+                chartViewHolder.mTitleTextView.setText(chartData.getTitle());
 
                 final ArrayList<String> chartXValues = new ArrayList<>();
                 int i = 0;
@@ -355,18 +364,10 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
             case TYPE_SUMMARY:
                 ActivitySummary summaryData = (ActivitySummary) mItems.get(position);
                 SummaryViewHolder summaryViewHolder = (SummaryViewHolder) holder;
-                UnitHelper.FormattedUnitPair distance = UnitHelper.formatKilometers(UnitHelper.metersToKilometers(summaryData.getDistance()), summaryViewHolder.itemView.getContext());
-                UnitHelper.FormattedUnitPair calories = UnitHelper.formatCalories(summaryData.getCalories(), summaryViewHolder.itemView.getContext());
-                summaryViewHolder.mTitleTextView.setText(summaryData.getTitle());
-                ActivityDayChart dayChart = getDayChart();
                 if (summaryViewHolder.mStepsTrailHost != null) {
-                    summaryViewHolder.mHeaderRow.setVisibility(View.GONE);
-                    summaryViewHolder.mMetricsRow.setVisibility(View.GONE);
-                    summaryViewHolder.mStepsTextView.setVisibility(View.GONE);
-                    summaryViewHolder.mStepTitleView.setVisibility(View.GONE);
-                    summaryViewHolder.mStepIconView.setVisibility(View.GONE);
-                    summaryViewHolder.mStepsTrailContainer.setVisibility(View.VISIBLE);
+                    ActivityDayChart dayChart = getDayChart();
                     Integer goal = dayChart != null ? Integer.valueOf(dayChart.getGoal()) : null;
+                    summaryViewHolder.mStepsTrailContainer.setVisibility(View.VISIBLE);
                     summaryViewHolder.mStepsTrailHost.bindStepsTrail(new StepsTrailHost.Binding(
                             summaryData.getTitle(),
                             summaryData.getSteps(),
@@ -378,17 +379,23 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
                             summaryData.isHasSuccessor(),
                             summaryViewHolder.mStepsTrailActions
                     ));
-                } else {
-                    summaryViewHolder.mHeaderRow.setVisibility(View.VISIBLE);
-                    summaryViewHolder.mMetricsRow.setVisibility(View.VISIBLE);
-                    if (summaryViewHolder.mStepsTrailContainer != null) {
-                        summaryViewHolder.mStepsTrailContainer.setVisibility(View.GONE);
-                    }
-                    summaryViewHolder.mStepsTextView.setVisibility(View.VISIBLE);
-                    summaryViewHolder.mStepTitleView.setVisibility(View.VISIBLE);
-                    summaryViewHolder.mStepIconView.setVisibility(View.VISIBLE);
-                    summaryViewHolder.mStepsTextView.setText(String.valueOf(summaryData.getSteps()));
+                    break;
                 }
+                if (summaryViewHolder.mTitleTextView == null) {
+                    break;
+                }
+                UnitHelper.FormattedUnitPair distance = UnitHelper.formatKilometers(UnitHelper.metersToKilometers(summaryData.getDistance()), summaryViewHolder.itemView.getContext());
+                UnitHelper.FormattedUnitPair calories = UnitHelper.formatCalories(summaryData.getCalories(), summaryViewHolder.itemView.getContext());
+                summaryViewHolder.mTitleTextView.setText(summaryData.getTitle());
+                summaryViewHolder.mHeaderRow.setVisibility(View.VISIBLE);
+                summaryViewHolder.mMetricsRow.setVisibility(View.VISIBLE);
+                if (summaryViewHolder.mStepsTrailContainer != null) {
+                    summaryViewHolder.mStepsTrailContainer.setVisibility(View.GONE);
+                }
+                summaryViewHolder.mStepsTextView.setVisibility(View.VISIBLE);
+                summaryViewHolder.mStepTitleView.setVisibility(View.VISIBLE);
+                summaryViewHolder.mStepIconView.setVisibility(View.VISIBLE);
+                summaryViewHolder.mStepsTextView.setText(String.valueOf(summaryData.getSteps()));
                 summaryViewHolder.mDistanceTextView.setText(distance.getValue());
                 summaryViewHolder.mDistanceTitleTextView.setText(distance.getUnit());
                 summaryViewHolder.mCaloriesTextView.setText(calories.getValue());
@@ -407,7 +414,9 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
 
     private void bindChartControls(AbstractChartViewHolder holder, String title, ActivityDayChart.DataType dataType) {
         if (holder.mChartControlsHost != null) {
-            holder.mChartHeaderRow.setVisibility(View.GONE);
+            if (holder.mChartHeaderRow != null) {
+                holder.mChartHeaderRow.setVisibility(View.GONE);
+            }
             holder.mChartControlsContainer.setVisibility(View.VISIBLE);
             holder.mChartControlsHost.bindChartControls(new ChartControlsHost.Binding(
                     title,
@@ -581,37 +590,45 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
                 }
             }
 
-            mMenuButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    showPopup(mMenuButton, context);
-                }
-            });
+            if (mMenuButton != null) {
+                mMenuButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showPopup(mMenuButton, context);
+                    }
+                });
+            }
 
-            mPrevButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                if (mItemClickListener != null) {
-                    mItemClickListener.onPrevClicked();
-                }
-                }
-            });
-            mNextButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                if (mItemClickListener != null) {
-                    mItemClickListener.onNextClicked();
-                }
-                }
-            });
-            mTitleTextView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                if (mItemClickListener != null) {
-                    mItemClickListener.onTitleClicked();
-                }
-                }
-            });
+            if (mPrevButton != null) {
+                mPrevButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (mItemClickListener != null) {
+                            mItemClickListener.onPrevClicked();
+                        }
+                    }
+                });
+            }
+            if (mNextButton != null) {
+                mNextButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (mItemClickListener != null) {
+                            mItemClickListener.onNextClicked();
+                        }
+                    }
+                });
+            }
+            if (mTitleTextView != null) {
+                mTitleTextView.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (mItemClickListener != null) {
+                            mItemClickListener.onTitleClicked();
+                        }
+                    }
+                });
+            }
         }
 
         public void showPopup(View v, Context c) {
@@ -675,12 +692,14 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
                     mChartControlsHost = (ChartControlsHost) controls;
                 }
             }
-            mMenuButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    showPopup(mMenuButton, context);
-                }
-            });
+            if (mMenuButton != null) {
+                mMenuButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showPopup(mMenuButton, context);
+                    }
+                });
+            }
         }
 
         public void showPopup(View v, Context c) {
@@ -727,6 +746,9 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
         public ChartViewHolder(View itemView) {
             super(itemView);
             mChart = itemView.findViewById(R.id.chart);
+            if (mChart == null) {
+                return;
+            }
             mChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
             mChart.getAxisRight().setEnabled(false);
             mChart.setTouchEnabled(false);
@@ -742,6 +764,9 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
         public CombinedChartViewHolder(View itemView) {
             super(itemView);
             mChart = itemView.findViewById(R.id.chart);
+            if (mChart == null) {
+                return;
+            }
             mChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
             mChart.getAxisRight().setEnabled(false);
             mChart.setTouchEnabled(false);
