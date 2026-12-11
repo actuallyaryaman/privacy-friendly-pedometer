@@ -18,13 +18,12 @@
 package org.a4real.pedometer.compose
 
 import android.provider.Settings
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 @Composable
 fun TrailProgress(
@@ -52,17 +52,18 @@ fun TrailProgress(
     progressDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    val boundedFraction = fraction.coerceIn(0f, 1f)
-    val progressSpec: AnimationSpec<Float> = if (animationsEnabled()) {
-        tween(durationMillis = 550, easing = FastOutSlowInEasing)
-    } else {
-        snap()
+    val boundedFraction = (if (fraction.isFinite()) fraction else 0f).coerceIn(0f, 1f)
+    val targetFraction = if (goalSteps > 0) boundedFraction else 0f
+    val animatedFraction = remember { Animatable(targetFraction) }
+    val motionEnabled = animationsEnabled() && goalSteps > 0
+    LaunchedEffect(targetFraction, motionEnabled) {
+        val delta = abs(targetFraction - animatedFraction.targetValue)
+        if (motionEnabled && delta >= SMALL_DELTA) {
+            animatedFraction.animateTo(targetFraction, PROGRESS_SPRING, initialVelocity = 0f)
+        } else {
+            animatedFraction.snapTo(targetFraction)
+        }
     }
-    val animatedFraction = animateFloatAsState(
-        targetValue = if (goalSteps > 0) boundedFraction else 0f,
-        animationSpec = progressSpec,
-        label = "trailProgress",
-    )
     Spacer(
         modifier = modifier
             .semantics {
@@ -94,6 +95,13 @@ fun TrailProgress(
             },
     )
 }
+
+private const val SMALL_DELTA = 0.01f
+private val PROGRESS_SPRING = spring<Float>(
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    stiffness = Spring.StiffnessMediumLow,
+    visibilityThreshold = 0.0005f,
+)
 
 private val TrailPoints = listOf(
     Offset(0.04f, 0.82f),
