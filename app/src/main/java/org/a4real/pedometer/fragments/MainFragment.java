@@ -42,6 +42,7 @@ import com.google.android.material.tabs.TabLayout;
 import org.a4real.pedometer.R;
 import org.a4real.pedometer.activities.MainActivity;
 import org.a4real.pedometer.activities.PermissionRequestActivity;
+import org.a4real.pedometer.ui.MainToolbarHost;
 import org.a4real.pedometer.ui.ReportTabsHost;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
 
@@ -61,7 +62,21 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
 
     private ViewPager viewPager;
     private ReportTabsHost tabsHost;
+    private MainToolbarHost mainToolbarHost;
+    private ViewGroup mainToolbarContainer;
     private ViewPager.OnPageChangeListener pageChangeListener;
+
+    private final MainToolbarHost.Actions mMainToolbarActions = new MainToolbarHost.Actions() {
+        @Override
+        public void onPauseClicked() {
+            pauseStepDetection();
+        }
+
+        @Override
+        public void onContinueClicked() {
+            continueStepDetection();
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState){
@@ -88,14 +103,18 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
         ViewPagerAdapter pagerAdapter = setupViewPager(viewPager);
 
         TabLayout tabLayout = view.findViewById(R.id.tabs);
-        tabLayout.setupWithViewPager(viewPager);
+        if (tabLayout != null) {
+            tabLayout.setupWithViewPager(viewPager);
+        }
 
         ViewGroup tabsContainer = view.findViewById(R.id.tabsContainer);
         View tabsView = inflater.inflate(R.layout.tabs_controls, tabsContainer, false);
         tabsContainer.addView(tabsView);
         if (tabsView instanceof ReportTabsHost) {
             tabsHost = (ReportTabsHost) tabsView;
-            tabLayout.setVisibility(View.GONE);
+            if (tabLayout != null) {
+                tabLayout.setVisibility(View.GONE);
+            }
             List<String> titles = new ArrayList<>();
             for (int i = 0; i < pagerAdapter.getCount(); i++) {
                 titles.add(pagerAdapter.getPageTitle(i).toString());
@@ -119,6 +138,22 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
             viewPager.addOnPageChangeListener(pageChangeListener);
         }
 
+        ViewGroup toolbarContainer = getActivity() != null
+                ? getActivity().findViewById(R.id.mainToolbarComposeContainer) : null;
+        if (toolbarContainer != null) {
+            View toolbarView = inflater.inflate(R.layout.main_toolbar_compose, toolbarContainer, false);
+            if (toolbarView instanceof MainToolbarHost) {
+                toolbarContainer.addView(toolbarView);
+                mainToolbarContainer = toolbarContainer;
+                mainToolbarHost = (MainToolbarHost) toolbarView;
+                if (actionBar != null) {
+                    actionBar.setDisplayShowTitleEnabled(false);
+                }
+                bindMainToolbar();
+                getActivity().invalidateOptionsMenu();
+            }
+        }
+
         setHasOptionsMenu(true);
 
         return view;
@@ -136,6 +171,18 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
     public void onDestroyView() {
         if (viewPager != null && pageChangeListener != null) {
             viewPager.removeOnPageChangeListener(pageChangeListener);
+        }
+        if (mainToolbarHost != null) {
+            mainToolbarHost.bindMainToolbar(null);
+            mainToolbarContainer.removeAllViews();
+            mainToolbarContainer = null;
+            if (getActivity() instanceof AppCompatActivity) {
+                ActionBar actionBar = ((AppCompatActivity) getActivity()).getSupportActionBar();
+                if (actionBar != null) {
+                    actionBar.setDisplayShowTitleEnabled(true);
+                }
+            }
+            mainToolbarHost = null;
         }
         pageChangeListener = null;
         tabsHost = null;
@@ -171,7 +218,43 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
     public void onResume() {
         super.onResume();
 
-        ((MainActivity)requireActivity()).askPermissions();
+        MainActivity activity = (MainActivity) requireActivity();
+        activity.askPermissions();
+        ActionBar actionBar = activity.getSupportActionBar();
+        if (mainToolbarHost != null && actionBar != null) {
+            actionBar.setDisplayShowTitleEnabled(false);
+        }
+        bindMainToolbar();
+    }
+
+    private void bindMainToolbar() {
+        if (mainToolbarHost == null || getContext() == null) {
+            return;
+        }
+        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(getContext());
+        boolean trackingEnabled = sharedPref.getBoolean(getString(R.string.pref_step_counter_enabled), true);
+        CharSequence activityTitle = getActivity() != null ? getActivity().getTitle() : null;
+        mainToolbarHost.bindMainToolbar(new MainToolbarHost.Binding(
+                activityTitle == null ? "" : activityTitle.toString(),
+                trackingEnabled,
+                mMainToolbarActions));
+    }
+
+    private void pauseStepDetection() {
+        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(getContext());
+        SharedPreferences.Editor editor = sharedPref.edit();
+        editor.putBoolean(getString(R.string.pref_step_counter_enabled), false);
+        editor.apply();
+        StepDetectionServiceHelper.stopAllIfNotRequired(getActivity().getApplicationContext());
+    }
+
+    private void continueStepDetection() {
+        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(getContext());
+        SharedPreferences.Editor editor = sharedPref.edit();
+        editor.putBoolean(getString(R.string.pref_step_counter_enabled), true);
+        editor.apply();
+        ((PermissionRequestActivity)requireActivity()).askPermissions();
+        StepDetectionServiceHelper.startAllIfEnabled(true, getActivity().getApplicationContext());
     }
 
     @Override
@@ -184,24 +267,28 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
     public void onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
 
+        if (mainToolbarHost != null) {
+            MenuItem pauseItem = menu.findItem(R.id.menu_pause_step_detection);
+            if (pauseItem != null) {
+                pauseItem.setVisible(false);
+            }
+            MenuItem continueItem = menu.findItem(R.id.menu_continue_step_detection);
+            if (continueItem != null) {
+                continueItem.setVisible(false);
+            }
+            return;
+        }
         setPauseContinueMenuItemVisibility(menu);
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(getContext());
-        SharedPreferences.Editor editor = sharedPref.edit();
         switch(item.getItemId()){
             case R.id.menu_pause_step_detection:
-                editor.putBoolean(getString(R.string.pref_step_counter_enabled), false);
-                editor.apply();
-                StepDetectionServiceHelper.stopAllIfNotRequired(getActivity().getApplicationContext());
+                pauseStepDetection();
                 return true;
             case R.id.menu_continue_step_detection:
-                editor.putBoolean(getString(R.string.pref_step_counter_enabled), true);
-                editor.apply();
-                ((PermissionRequestActivity)requireActivity()).askPermissions();
-                StepDetectionServiceHelper.startAllIfEnabled(true, getActivity().getApplicationContext());
+                continueStepDetection();
                 return true;
             default:
                 return false;
@@ -230,6 +317,7 @@ public class MainFragment extends Fragment implements SharedPreferences.OnShared
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
         if(key.equals(getString(R.string.pref_step_counter_enabled)) || key.equals(getString(R.string.pref_use_step_hardware))){
             this.getActivity().invalidateOptionsMenu();
+            bindMainToolbar();
         }
     }
 
