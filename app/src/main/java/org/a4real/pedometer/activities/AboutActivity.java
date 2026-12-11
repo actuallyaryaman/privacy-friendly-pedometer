@@ -27,6 +27,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import org.a4real.pedometer.BuildConfig;
 import org.a4real.pedometer.R;
+import org.a4real.pedometer.ui.AboutHost;
 
 
 /**
@@ -49,6 +50,12 @@ public class AboutActivity extends AppCompatActivity {
         if (mainContent != null) {
             mainContent.setAlpha(0);
             mainContent.animate().alpha(1).setDuration(BaseActivity.MAIN_CONTENT_FADEIN_DURATION);
+        }
+
+        if (mainContent instanceof AboutHost) {
+            ((AboutHost) mainContent).bindAbout(new AboutHost.Binding(BuildConfig.VERSION_NAME));
+            overridePendingTransition(0, 0);
+            return;
         }
 
         ((TextView)findViewById(R.id.secusoWebsite)).setMovementMethod(LinkMovementMethod.getInstance());
