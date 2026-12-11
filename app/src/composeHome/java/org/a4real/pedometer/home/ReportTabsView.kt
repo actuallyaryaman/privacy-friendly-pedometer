@@ -42,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -86,30 +85,13 @@ class ReportTabsView @JvmOverloads constructor(
     }
 }
 
-private data class ShellPalette(
-    val background: Color,
-    val muted: Color,
-    val accent: Color,
-    val track: Color,
-)
-
-@Composable
-private fun shellPalette(): ShellPalette {
-    return ShellPalette(
-        background = colorResource(R.color.shell_toolbar_background),
-        muted = colorResource(R.color.shell_toolbar_muted),
-        accent = colorResource(R.color.shell_toolbar_moss),
-        track = colorResource(R.color.shell_toolbar_track),
-    )
-}
-
 @Composable
 private fun ReportTabsContent(
     titles: List<String>,
     selectedIndex: Int,
     actions: ReportTabsHost.Actions?,
 ) {
-    val palette = shellPalette()
+    val palette = homePalette()
     Column(
         modifier = Modifier
             .fillMaxWidth()
