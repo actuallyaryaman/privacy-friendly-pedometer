@@ -37,6 +37,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import org.a4real.pedometer.R;
 import org.a4real.pedometer.adapters.MotivationAlertTextsAdapter;
+import org.a4real.pedometer.ui.MotivationAlertTextsHost;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,6 +57,43 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
 
     private MotivationAlertTextsAdapter mAdapter;
     private RelativeLayout mEmptyView;
+    private MotivationAlertTextsHost mMotivationAlertTextsHost;
+    private long mMotivationDialogToken;
+
+    private final MotivationAlertTextsHost.Actions mMotivationAlertTextsActions = new MotivationAlertTextsHost.Actions() {
+        @Override
+        public void onAddClicked() {
+            showEditDialog(null);
+        }
+
+        @Override
+        public void onItemClicked(int position) {
+            if (motivationTextAt(position) != null) {
+                showEditDialog(position);
+            } else {
+                showMotivationAlertTexts();
+            }
+        }
+
+        @Override
+        public void onEditClicked(int position) {
+            if (motivationTextAt(position) != null) {
+                showEditDialog(position);
+            } else {
+                showMotivationAlertTexts();
+            }
+        }
+
+        @Override
+        public void onRemoveClicked(int position) {
+            removeText(position);
+        }
+
+        @Override
+        public boolean onSaveMotivationText(int initialPosition, String originalText, String text) {
+            return saveMotivationText(initialPosition, originalText, text);
+        }
+    };
 
     private List<String> motivationTexts;
 
@@ -63,6 +101,13 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_motivation_alert_texts);
+
+        View motivationContainer = findViewById(R.id.motivationAlertTextsContainer);
+        if (motivationContainer instanceof MotivationAlertTextsHost) {
+            mMotivationAlertTextsHost = (MotivationAlertTextsHost) motivationContainer;
+            showMotivationAlertTexts();
+            return;
+        }
 
         mEmptyView = findViewById(R.id.empty_view);
 
@@ -133,12 +178,32 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
         Set<String> stringSet = sharedPref.getStringSet(this.getString(R.string.pref_notification_motivation_alert_texts), defaultStringSet);
         motivationTexts = new ArrayList<>(Arrays.asList(stringSet.toArray(new String[stringSet.size()])));
 
-        this.mAdapter.setItems(motivationTexts);
-        if (motivationTexts.size() == 0) {
-            mEmptyView.setVisibility(View.VISIBLE);
-        } else {
-            mEmptyView.setVisibility(View.GONE);
+        if (this.mAdapter != null) {
+            this.mAdapter.setItems(motivationTexts);
         }
+        if (mEmptyView != null) {
+            if (motivationTexts.size() == 0) {
+                mEmptyView.setVisibility(View.VISIBLE);
+            } else {
+                mEmptyView.setVisibility(View.GONE);
+            }
+        }
+        bindMotivationAlertTextsHost();
+    }
+
+    private void bindMotivationAlertTextsHost() {
+        if (mMotivationAlertTextsHost == null) {
+            return;
+        }
+        List<String> entries = motivationTexts == null ? new ArrayList<>() : new ArrayList<>(motivationTexts);
+        mMotivationAlertTextsHost.bindMotivationAlertTexts(new MotivationAlertTextsHost.Binding(entries, mMotivationAlertTextsActions));
+    }
+
+    private String motivationTextAt(int position) {
+        if (motivationTexts == null || position < 0 || position >= motivationTexts.size()) {
+            return null;
+        }
+        return motivationTexts.get(position);
     }
 
     /**
@@ -151,16 +216,59 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
         editor.apply();
     }
 
+    private boolean saveMotivationText(int initialPosition, String originalText, String text) {
+        if (text == null || text.trim().isEmpty()) {
+            Toast.makeText(MotivationAlertTextsActivity.this, getString(R.string.motivation_alert_input_empty), Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        int position = -1;
+        if (originalText != null) {
+            if (initialPosition >= 0 && initialPosition < motivationTexts.size()
+                    && originalText.equals(motivationTexts.get(initialPosition))) {
+                position = initialPosition;
+            } else {
+                position = motivationTexts.indexOf(originalText);
+            }
+        }
+        if (originalText != null && position >= 0) {
+            motivationTexts.set(position, text);
+            if (mAdapter != null) {
+                mAdapter.notifyItemChanged(position);
+            }
+        } else {
+            motivationTexts.add(text);
+            if (mAdapter != null) {
+                mAdapter.setItems(motivationTexts);
+                mAdapter.notifyItemInserted(motivationTexts.size() - 1);
+            }
+        }
+        save();
+        if (motivationTexts.size() == 1 && originalText == null) {
+            // force view update to hide "empty"-message
+            showMotivationAlertTexts();
+        }
+        bindMotivationAlertTextsHost();
+        return true;
+    }
+
     /**
      * Shows the edit/creation dialog to user.
      *
      * @param position if it's an update give the position in array of the element which should be updated else null
      */
     protected void showEditDialog(final Integer position) {
+        if (mMotivationAlertTextsHost != null) {
+            mMotivationAlertTextsHost.showMotivationDialog(new MotivationAlertTextsHost.DialogBinding(
+                    ++mMotivationDialogToken,
+                    position == null ? -1 : position,
+                    position == null ? null : motivationTexts.get(position)));
+            return;
+        }
         AlertDialog.Builder alert = new AlertDialog.Builder(MotivationAlertTextsActivity.this, R.style.AppTheme_Dialog);
         final EditText edittext = new EditText(MotivationAlertTextsActivity.this);
-        if (position != null) {
-            edittext.setText(motivationTexts.get(position));
+        final String originalText = position == null ? null : motivationTexts.get(position);
+        if (originalText != null) {
+            edittext.setText(originalText);
         }
         alert.setMessage(getString(R.string.motivation_alert_input_message));
         alert.setTitle(getString(R.string.motivation_alert_input_title));
@@ -180,25 +288,12 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
         alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String text = edittext.getText().toString();
-                if (text.trim().isEmpty()) {
-                    Toast.makeText(MotivationAlertTextsActivity.this, getString(R.string.motivation_alert_input_empty), Toast.LENGTH_SHORT).show();
-                    return;
+                if (saveMotivationText(
+                        position == null ? -1 : position,
+                        originalText,
+                        edittext.getText().toString())) {
+                    alertDialog.dismiss();
                 }
-                if (position == null) {
-                    motivationTexts.add(text);
-                    mAdapter.setItems(motivationTexts);
-                    mAdapter.notifyItemInserted(motivationTexts.size() - 1);
-                } else {
-                    motivationTexts.set(position, text);
-                    mAdapter.notifyItemChanged(position);
-                }
-                save();
-                if (motivationTexts.size() == 1 && position == null) {
-                    // force view update to hide "empty"-message
-                    showMotivationAlertTexts();
-                }
-                alertDialog.dismiss();
             }
         });
     }
@@ -211,13 +306,23 @@ public class MotivationAlertTextsActivity extends AppCompatActivity implements M
      * @param position the position in array of the text which should be removed
      */
     protected void removeText(int position) {
-        mAdapter.removeItem(position);
-        mAdapter.notifyItemRemoved(position);
-        mAdapter.notifyItemRangeChanged(position, motivationTexts.size() - 1);
+        if (mAdapter != null) {
+            mAdapter.removeItem(position);
+            mAdapter.notifyItemRemoved(position);
+            mAdapter.notifyItemRangeChanged(position, motivationTexts.size() - 1);
+        } else {
+            if (motivationTexts == null || position < 0 || position >= motivationTexts.size()) {
+                showMotivationAlertTexts();
+                return;
+            }
+            motivationTexts.remove(position);
+        }
         save();
         if (motivationTexts.size() == 0) {
             // if no text exists, show default view.
             showMotivationAlertTexts();
+        } else {
+            bindMotivationAlertTextsHost();
         }
     }
 
