@@ -25,6 +25,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.RatingBar;
 import android.widget.RelativeLayout;
@@ -43,6 +44,7 @@ import org.a4real.pedometer.models.Training;
 import org.a4real.pedometer.models.WalkingMode;
 import org.a4real.pedometer.persistence.TrainingPersistenceHelper;
 import org.a4real.pedometer.persistence.WalkingModePersistenceHelper;
+import org.a4real.pedometer.ui.TrainingOverviewHost;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -66,6 +68,21 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
 
     private TrainingOverviewAdapter mAdapter;
     private RelativeLayout mEmptyView;
+    private TrainingOverviewHost mTrainingOverviewEmptyHost;
+    private TrainingOverviewHost mTrainingOverviewStartHost;
+    private long mTrainingEditorToken;
+
+    private final TrainingOverviewHost.Actions mTrainingOverviewActions = new TrainingOverviewHost.Actions() {
+        @Override
+        public void onStartTrainingClicked() {
+            startTrainingActivity();
+        }
+
+        @Override
+        public boolean onSaveTraining(long trainingId, String name, String description, float feeling) {
+            return saveTraining(trainingId, name, description, feeling);
+        }
+    };
 
     private List<Training> trainings;
 
@@ -82,6 +99,33 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
 
         mEmptyView = findViewById(R.id.empty_view);
 
+        ViewGroup emptyContainer = findViewById(R.id.training_overview_empty_container);
+        if (emptyContainer != null) {
+            View emptyHostView = getLayoutInflater().inflate(R.layout.training_overview_empty, emptyContainer, false);
+            emptyContainer.addView(emptyHostView);
+            if (emptyHostView instanceof TrainingOverviewHost) {
+                mTrainingOverviewEmptyHost = (TrainingOverviewHost) emptyHostView;
+                View legacyEmpty = findViewById(R.id.training_overview_empty_legacy);
+                if (legacyEmpty != null) {
+                    legacyEmpty.setVisibility(View.GONE);
+                }
+                emptyContainer.setVisibility(View.VISIBLE);
+            }
+        }
+        ViewGroup startContainer = findViewById(R.id.training_overview_start_container);
+        if (startContainer != null) {
+            View startHostView = getLayoutInflater().inflate(R.layout.training_overview_start, startContainer, false);
+            startContainer.addView(startHostView);
+            if (startHostView instanceof TrainingOverviewHost) {
+                mTrainingOverviewStartHost = (TrainingOverviewHost) startHostView;
+                View legacyFab = findViewById(R.id.start_training);
+                if (legacyFab != null) {
+                    legacyFab.setVisibility(View.GONE);
+                }
+                startContainer.setVisibility(View.VISIBLE);
+            }
+        }
+
         // use a linear layout manager
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(this);
 
@@ -96,16 +140,19 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
         // init fab
         FloatingActionButton mStartTrainingFAB = findViewById(R.id.start_training);
         if (mStartTrainingFAB == null) {
-            Log.e(LOG_CLASS, "Cannot find fab.");
-            return;
-        }
-        mStartTrainingFAB.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // start new session
-                startTrainingActivity();
+            if (mTrainingOverviewStartHost == null) {
+                Log.e(LOG_CLASS, "Cannot find fab.");
+                return;
             }
-        });
+        } else {
+            mStartTrainingFAB.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    // start new session
+                    startTrainingActivity();
+                }
+            });
+        }
 
         // init recycler view
         // specify the adapter
@@ -175,12 +222,85 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
         summary.setDistance(distance);
         summary.setCalories(calories);
         trainings.add(0, summary);
-        this.mAdapter.setItems(trainings);
-        if (trainings.size() == 0) {
-            mEmptyView.setVisibility(View.VISIBLE);
-        } else {
-            mEmptyView.setVisibility(View.GONE);
+        if (this.mAdapter != null) {
+            this.mAdapter.setItems(trainings);
         }
+        boolean empty = trainingsLoadFromDatabase.isEmpty();
+        if (mEmptyView != null) {
+            if (empty) {
+                mEmptyView.setVisibility(View.VISIBLE);
+            } else {
+                mEmptyView.setVisibility(View.GONE);
+            }
+        }
+        bindTrainingOverviewAffordances(empty);
+    }
+
+    private void bindTrainingOverviewAffordances(boolean empty) {
+        if (mTrainingOverviewEmptyHost != null) {
+            mTrainingOverviewEmptyHost.bindEmptyState(empty);
+        }
+        if (mTrainingOverviewStartHost != null) {
+            mTrainingOverviewStartHost.bindStartAffordance(mTrainingOverviewActions);
+        }
+    }
+
+    private boolean saveTraining(long trainingId, String name, String description, float feeling) {
+        Training training;
+        int position = -1;
+        if (trainingId == 0) {
+            training = new Training();
+        } else {
+            Training current = null;
+            if (trainings != null) {
+                for (int i = 0; i < trainings.size(); i++) {
+                    Training candidate = trainings.get(i);
+                    if (candidate.getId() == trainingId
+                            && candidate.getViewType() == TrainingOverviewAdapter.VIEW_TYPE_TRAINING_SESSION) {
+                        current = candidate;
+                        position = i;
+                        break;
+                    }
+                }
+            }
+            if (current == null) {
+                showTrainings();
+                return true;
+            }
+            training = new Training();
+            training.setId(current.getId());
+            training.setSteps(current.getSteps());
+            training.setDistance(current.getDistance());
+            training.setCalories(current.getCalories());
+            training.setStart(current.getStart());
+            training.setEnd(current.getEnd());
+            training.setViewType(current.getViewType());
+        }
+        training.setName(name);
+        training.setDescription(description);
+        training.setFeeling(feeling);
+        training = TrainingPersistenceHelper.save(training, getApplicationContext());
+        if (training == null) {
+            Toast.makeText(TrainingOverviewActivity.this, R.string.operation_failed, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (trainingId == 0) {
+            trainings.add(training);
+            if (mAdapter != null) {
+                mAdapter.setItems(trainings);
+                mAdapter.notifyItemInserted(trainings.size() - 1);
+            }
+            if (trainings.size() == 1) {
+                // force view update to hide "empty"-message
+                showTrainings();
+            }
+        } else if (position >= 0) {
+            trainings.set(position, training);
+            if (mAdapter != null) {
+                mAdapter.notifyItemChanged(position);
+            }
+        }
+        return true;
     }
 
     /**
@@ -189,16 +309,38 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
      * @param position if it's an update give the position in array of the element which should be updated else null
      */
     protected void showEditDialog(final Integer position) {
+        final Training current;
+        if (position == null) {
+            current = null;
+        } else {
+            if (trainings == null || position < 0 || position >= trainings.size()) {
+                return;
+            }
+            current = trainings.get(position);
+            if (current.getId() <= 0
+                    || current.getViewType() != TrainingOverviewAdapter.VIEW_TYPE_TRAINING_SESSION) {
+                return;
+            }
+        }
+        final long trainingId = current == null ? 0 : current.getId();
+        if (mTrainingOverviewStartHost != null) {
+            mTrainingOverviewStartHost.showTrainingEditor(new TrainingOverviewHost.DialogBinding(
+                    ++mTrainingEditorToken, trainingId,
+                    current == null ? "" : current.getName(),
+                    current == null ? "" : current.getDescription(),
+                    current == null ? 0f : current.getFeeling()));
+            return;
+        }
         AlertDialog.Builder alert = new AlertDialog.Builder(TrainingOverviewActivity.this, R.style.AppTheme_Dialog);
         LayoutInflater inflater = getLayoutInflater();
         final View dialogLayout = inflater.inflate(R.layout.dialog_training, null);
         final EditText edittext = dialogLayout.findViewById(R.id.input_name);
         final EditText descriptionEditText = dialogLayout.findViewById(R.id.input_description);
         final RatingBar feelingBar = dialogLayout.findViewById(R.id.input_feeling);
-        if (position != null) {
-            edittext.setText(trainings.get(position).getName());
-            descriptionEditText.setText(String.valueOf(trainings.get(position).getDescription()));
-            feelingBar.setRating(trainings.get(position).getFeeling());
+        if (current != null) {
+            edittext.setText(current.getName());
+            descriptionEditText.setText(current.getDescription());
+            feelingBar.setRating(current.getFeeling());
         }
         alert.setMessage(getString(R.string.training_input_message));
         alert.setTitle(getString(R.string.training_input_title));
@@ -218,31 +360,13 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
         alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String name = edittext.getText().toString();
-                String description = descriptionEditText.getText().toString();
-                float feeling = feelingBar.getRating();
-                Training training;
-                if (position == null) {
-                    training = new Training();
-                } else {
-                    training = trainings.get(position);
+                if (saveTraining(
+                        trainingId,
+                        edittext.getText().toString(),
+                        descriptionEditText.getText().toString(),
+                        feelingBar.getRating())) {
+                    alertDialog.dismiss();
                 }
-                training.setName(name);
-                training.setDescription(description);
-                training.setFeeling(feeling);
-                training = TrainingPersistenceHelper.save(training, getApplicationContext());
-                if (position == null) {
-                    trainings.add(training);
-                    mAdapter.setItems(trainings);
-                    mAdapter.notifyItemInserted(trainings.size() - 1);
-                } else {
-                    mAdapter.notifyItemChanged(position);
-                }
-                if (trainings.size() == 1 && position == null) {
-                    // force view update to hide "empty"-message
-                    showTrainings();
-                }
-                alertDialog.dismiss();
             }
         });
     }
@@ -303,7 +427,7 @@ public class TrainingOverviewActivity extends AppCompatActivity implements Train
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (!menuWalkingModes.containsKey(item.getItemId())) {
+        if (menuWalkingModes == null || !menuWalkingModes.containsKey(item.getItemId())) {
             return false;
         }
         // update active walking mode

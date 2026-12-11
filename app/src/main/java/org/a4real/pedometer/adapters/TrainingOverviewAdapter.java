@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.a4real.pedometer.R;
 import org.a4real.pedometer.models.Training;
 import org.a4real.pedometer.ui.TrainingCardHost;
+import org.a4real.pedometer.ui.TrainingOverviewHost;
 import org.a4real.pedometer.utils.UnitHelper;
 
 import java.text.DateFormat;
@@ -115,6 +116,39 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                 TrainingSummaryViewHolder trainingSummaryViewHolder = (TrainingSummaryViewHolder) holder;
                 distance = UnitHelper.formatKilometers(UnitHelper.metersToKilometers(item.getDistance()), trainingSummaryViewHolder.itemView.getContext());
                 calories = UnitHelper.formatCalories(item.getCalories(), trainingSummaryViewHolder.itemView.getContext());
+                String summaryDurationText = String.format(trainingSummaryViewHolder.itemView.getResources().getConfiguration().locale, "%02d:%02d", ((item.getDuration() / 3600)), ((item.getDuration() - (item.getDuration() / 3600) * 3600) / 60));
+                String sinceText;
+                {
+                    DateFormat df = new SimpleDateFormat("MMMM yyyy", trainingSummaryViewHolder.itemView.getResources().getConfiguration().locale);
+                    Calendar cal = Calendar.getInstance();
+                    if (item.getStart() != 0) {
+                        cal.setTimeInMillis(item.getStart());
+                    }
+                    sinceText = df.format(cal.getTime());
+                }
+                if (trainingSummaryViewHolder.mTrainingOverviewHost != null) {
+                    if (trainingSummaryViewHolder.mLegacyLayout != null) {
+                        trainingSummaryViewHolder.mLegacyLayout.setVisibility(View.GONE);
+                    }
+                    if (trainingSummaryViewHolder.mTrainingOverviewContainer != null) {
+                        trainingSummaryViewHolder.mTrainingOverviewContainer.setVisibility(View.VISIBLE);
+                    }
+                    trainingSummaryViewHolder.mTrainingOverviewHost.bindSummary(new TrainingOverviewHost.SummaryBinding(
+                            String.valueOf((int) item.getSteps()),
+                            sinceText,
+                            distance.getValue(),
+                            distance.getUnit(),
+                            calories.getValue(),
+                            calories.getUnit(),
+                            summaryDurationText));
+                    break;
+                }
+                if (trainingSummaryViewHolder.mLegacyLayout != null) {
+                    trainingSummaryViewHolder.mLegacyLayout.setVisibility(View.VISIBLE);
+                }
+                if (trainingSummaryViewHolder.mTrainingOverviewContainer != null) {
+                    trainingSummaryViewHolder.mTrainingOverviewContainer.setVisibility(View.GONE);
+                }
                 if (trainingSummaryViewHolder.mTextViewSteps != null) {
                     trainingSummaryViewHolder.mTextViewSteps.setText(String.valueOf((int) item.getSteps()));
                 }
@@ -125,8 +159,7 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                     trainingSummaryViewHolder.mTextViewCalories.setText(calories.getValue());
                 }
                 if (trainingSummaryViewHolder.mTextViewDuration != null) {
-                    String durationText = String.format(trainingSummaryViewHolder.itemView.getResources().getConfiguration().locale, "%02d:%02d", ((item.getDuration() / 3600)), ((item.getDuration() - (item.getDuration() / 3600) * 3600) / 60));
-                    trainingSummaryViewHolder.mTextViewDuration.setText(durationText);
+                    trainingSummaryViewHolder.mTextViewDuration.setText(summaryDurationText);
                 }
                 if (trainingSummaryViewHolder.mTextViewDistanceTitle != null) {
                     trainingSummaryViewHolder.mTextViewDistanceTitle.setText(distance.getUnit());
@@ -135,16 +168,27 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                     trainingSummaryViewHolder.mTextViewCaloriesTitle.setText(calories.getUnit());
                 }
                 if(trainingSummaryViewHolder.mTextViewSince != null){
-                    DateFormat df = new SimpleDateFormat("MMMM yyyy", trainingSummaryViewHolder.itemView.getResources().getConfiguration().locale);
-                    Calendar cal = Calendar.getInstance();
-                    if(item.getStart() != 0) {
-                        cal.setTimeInMillis(item.getStart());
-                    }
-                    trainingSummaryViewHolder.mTextViewSince.setText(df.format(cal.getTime()));
+                    trainingSummaryViewHolder.mTextViewSince.setText(sinceText);
                 }
                 break;
             case VIEW_TYPE_MONTH_HEADLINE:
                 MonthHeadlineViewHolder monthHeadlineViewHolder = (MonthHeadlineViewHolder) holder;
+                if (monthHeadlineViewHolder.mTrainingOverviewHost != null) {
+                    if (monthHeadlineViewHolder.mLegacyLayout != null) {
+                        monthHeadlineViewHolder.mLegacyLayout.setVisibility(View.GONE);
+                    }
+                    if (monthHeadlineViewHolder.mTrainingOverviewContainer != null) {
+                        monthHeadlineViewHolder.mTrainingOverviewContainer.setVisibility(View.VISIBLE);
+                    }
+                    monthHeadlineViewHolder.mTrainingOverviewHost.bindMonthHeadline(item.getName());
+                    break;
+                }
+                if (monthHeadlineViewHolder.mLegacyLayout != null) {
+                    monthHeadlineViewHolder.mLegacyLayout.setVisibility(View.VISIBLE);
+                }
+                if (monthHeadlineViewHolder.mTrainingOverviewContainer != null) {
+                    monthHeadlineViewHolder.mTrainingOverviewContainer.setVisibility(View.GONE);
+                }
                 if (monthHeadlineViewHolder.mTextViewName != null) {
                     monthHeadlineViewHolder.mTextViewName.setText(item.getName());
                 }
@@ -156,7 +200,9 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                 String durationText = String.format(trainingSessionViewHolder.itemView.getResources().getConfiguration().locale, "%02d:%02d", ((item.getDuration() / 3600)), ((item.getDuration() - (item.getDuration() / 3600) * 3600) / 60));
 
                 if (trainingSessionViewHolder.mTrainingCardHost != null) {
-                    trainingSessionViewHolder.mCardViewLayout.setVisibility(View.GONE);
+                    if (trainingSessionViewHolder.mCardViewLayout != null) {
+                        trainingSessionViewHolder.mCardViewLayout.setVisibility(View.GONE);
+                    }
                     trainingSessionViewHolder.mTrainingCardContainer.setVisibility(View.VISIBLE);
                     trainingSessionViewHolder.view.setClickable(false);
                     String dateText = "";
@@ -180,7 +226,9 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                             trainingSessionViewHolder.mTrainingCardActions));
                     break;
                 }
-                trainingSessionViewHolder.mCardViewLayout.setVisibility(View.VISIBLE);
+                if (trainingSessionViewHolder.mCardViewLayout != null) {
+                    trainingSessionViewHolder.mCardViewLayout.setVisibility(View.VISIBLE);
+                }
                 trainingSessionViewHolder.mTrainingCardContainer.setVisibility(View.GONE);
 
                 if (trainingSessionViewHolder.mTextViewName != null) {
@@ -369,7 +417,9 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
                     mTrainingCardHostView = trainingCard;
                 }
             }
-            mImageButton.setOnClickListener(this);
+            if (mImageButton != null) {
+                mImageButton.setOnClickListener(this);
+            }
             view.setOnClickListener(this);
         }
 
@@ -422,10 +472,25 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
 
     public class MonthHeadlineViewHolder extends ViewHolder {
         public TextView mTextViewName;
+        public View mLegacyLayout;
+        public ViewGroup mTrainingOverviewContainer;
+        public View mTrainingOverviewHostView;
+        public TrainingOverviewHost mTrainingOverviewHost;
 
         public MonthHeadlineViewHolder(View v) {
             super(v);
             mTextViewName = v.findViewById(R.id.training_month_headline);
+            mLegacyLayout = v.findViewById(R.id.training_overview_month_legacy);
+            mTrainingOverviewContainer = v.findViewById(R.id.training_overview_month_container);
+            if (mTrainingOverviewContainer != null) {
+                View trainingOverview = LayoutInflater.from(v.getContext())
+                        .inflate(R.layout.training_overview_month_headline, mTrainingOverviewContainer, false);
+                mTrainingOverviewContainer.addView(trainingOverview);
+                if (trainingOverview instanceof TrainingOverviewHost) {
+                    mTrainingOverviewHost = (TrainingOverviewHost) trainingOverview;
+                    mTrainingOverviewHostView = trainingOverview;
+                }
+            }
         }
     }
 
@@ -437,6 +502,10 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
         public TextView mTextViewDistanceTitle;
         public TextView mTextViewCaloriesTitle;
         public TextView mTextViewSince;
+        public View mLegacyLayout;
+        public ViewGroup mTrainingOverviewContainer;
+        public View mTrainingOverviewHostView;
+        public TrainingOverviewHost mTrainingOverviewHost;
 
         public TrainingSummaryViewHolder(View v) {
             super(v);
@@ -447,6 +516,17 @@ public class TrainingOverviewAdapter extends RecyclerView.Adapter<TrainingOvervi
             mTextViewDistanceTitle = v.findViewById(R.id.training_distance_title);
             mTextViewCaloriesTitle = (TextView) v.findViewById(R.id.calorieTitle);
             mTextViewSince = v.findViewById(R.id.training_card_since);
+            mLegacyLayout = v.findViewById(R.id.training_overview_summary_legacy);
+            mTrainingOverviewContainer = v.findViewById(R.id.training_overview_summary_container);
+            if (mTrainingOverviewContainer != null) {
+                View trainingOverview = LayoutInflater.from(v.getContext())
+                        .inflate(R.layout.training_overview_summary, mTrainingOverviewContainer, false);
+                mTrainingOverviewContainer.addView(trainingOverview);
+                if (trainingOverview instanceof TrainingOverviewHost) {
+                    mTrainingOverviewHost = (TrainingOverviewHost) trainingOverview;
+                    mTrainingOverviewHostView = trainingOverview;
+                }
+            }
 
         }
     }
