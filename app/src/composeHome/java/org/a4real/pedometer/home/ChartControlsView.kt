@@ -43,10 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -78,56 +76,12 @@ class ChartControlsView @JvmOverloads constructor(
     }
 }
 
-private data class ChartPalette(
-    val surface: Color,
-    val ink: Color,
-    val muted: Color,
-    val accent: Color,
-    val track: Color,
-)
 
-@Composable
-private fun chartPalette(): ChartPalette {
-    val context = LocalContext.current
-    val dark = remember(context) { isDarkChartHostTheme(context) }
-    return if (dark) {
-        ChartPalette(
-            surface = colorResource(R.color.steps_trail_dark_surface),
-            ink = colorResource(R.color.steps_trail_dark_ink),
-            muted = colorResource(R.color.steps_trail_dark_muted),
-            accent = colorResource(R.color.steps_trail_dark_accent),
-            track = colorResource(R.color.steps_trail_dark_track),
-        )
-    } else {
-        ChartPalette(
-            surface = colorResource(R.color.steps_trail_surface),
-            ink = colorResource(R.color.steps_trail_ink),
-            muted = colorResource(R.color.steps_trail_muted),
-            accent = colorResource(R.color.steps_trail_accent),
-            track = colorResource(R.color.steps_trail_track),
-        )
-    }
-}
-
-private fun isDarkChartHostTheme(context: Context): Boolean {
-    val typed = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
-    val background = try {
-        typed.getColor(0, android.graphics.Color.WHITE)
-    } finally {
-        typed.recycle()
-    }
-    val luminance = (
-            0.299 * android.graphics.Color.red(background) +
-                    0.587 * android.graphics.Color.green(background) +
-                    0.114 * android.graphics.Color.blue(background)
-            ) / 255.0
-    return luminance < 0.5
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartControlsContent(binding: ChartControlsHost.Binding) {
-    val palette = chartPalette()
+    val palette = homePalette()
     val context = LocalContext.current
     val selected = binding.displayedDataType ?: ActivityDayChart.DataType.STEPS
     val distanceUnit = remember(context) { UnitHelper.usersLengthDescriptionShort(context) }
@@ -194,7 +148,7 @@ private fun MetricChip(
     label: String,
     unit: String?,
     selected: Boolean,
-    palette: ChartPalette,
+    palette: HomePalette,
     onClick: () -> Unit,
 ) {
     Row(
@@ -213,7 +167,7 @@ private fun MetricChip(
         BasicText(
             text = label,
             style = TextStyle(
-                color = if (selected) palette.surface else palette.ink,
+                color = if (selected) palette.onAccent else palette.ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -223,7 +177,7 @@ private fun MetricChip(
             BasicText(
                 text = it,
                 style = TextStyle(
-                    color = if (selected) palette.surface.copy(alpha = 0.8f) else palette.muted,
+                    color = if (selected) palette.onAccent.copy(alpha = 0.8f) else palette.muted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                 ),
