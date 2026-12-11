@@ -13,15 +13,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/nav_view"
-        style="@style/ShellDrawerNavigation"
-        android:layout_width="wrap_content"
+    <FrameLayout
+        android:id="@+id/navComposeContainer"
+        android:layout_width="304dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="@color/shell_drawer_surface"
-        android:fitsSystemWindows="true"
-        app:headerLayout="@layout/nav_header_main"
-        app:menu="@menu/menu_main" />
+        android:fitsSystemWindows="true">
 
+        <org.a4real.pedometer.home.NavigationDrawerView
+            android:id="@+id/navigation_drawer_compose"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 </androidx.drawerlayout.widget.DrawerLayout>
