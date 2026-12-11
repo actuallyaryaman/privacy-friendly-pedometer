@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -86,28 +85,11 @@ class TrainingCardView @JvmOverloads constructor(
     }
 }
 
-private data class TrainingCardPalette(
-    val surface: Color,
-    val ink: Color,
-    val muted: Color,
-    val accent: Color,
-    val track: Color,
-)
 
-@Composable
-private fun trainingCardPalette(): TrainingCardPalette {
-    return TrainingCardPalette(
-        surface = colorResource(R.color.shell_toolbar_background),
-        ink = colorResource(R.color.shell_toolbar_ink),
-        muted = colorResource(R.color.shell_toolbar_muted),
-        accent = colorResource(R.color.shell_toolbar_moss),
-        track = colorResource(R.color.shell_toolbar_track),
-    )
-}
 
 @Composable
 private fun TrainingCardContent(binding: TrainingCardHost.Binding) {
-    val palette = trainingCardPalette()
+    val palette = homePalette()
     val shape = RoundedCornerShape(16.dp)
     val expandLabel = stringResource(
         if (binding.expanded) R.string.training_card_a11y_collapse else R.string.training_card_a11y_expand,
@@ -118,7 +100,7 @@ private fun TrainingCardContent(binding: TrainingCardHost.Binding) {
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .shadow(if (binding.expanded) 4.dp else 1.dp, shape)
-            .background(palette.surface, shape)
+            .background(palette.background, shape)
             .border(
                 width = 1.dp,
                 color = if (binding.expanded) {
@@ -194,7 +176,7 @@ private fun TrainingCardContent(binding: TrainingCardHost.Binding) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrainingCardMetrics(
-    palette: TrainingCardPalette,
+    palette: HomePalette,
     binding: TrainingCardHost.Binding,
     includeCalories: Boolean,
 ) {
@@ -237,7 +219,7 @@ private fun TrainingCardMetric(
     iconRes: Int,
     value: String,
     unit: String?,
-    palette: TrainingCardPalette,
+    palette: HomePalette,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(
@@ -297,7 +279,7 @@ private fun TrainingCardMenuButton(
 @Composable
 private fun TrainingCardFeeling(
     feeling: Float,
-    palette: TrainingCardPalette,
+    palette: HomePalette,
 ) {
     val bounded = feeling.coerceIn(0f, 5f)
     val filled = bounded.roundToInt().coerceIn(0, 5)
