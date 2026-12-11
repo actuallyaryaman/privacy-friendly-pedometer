@@ -1,0 +1,32 @@
+<resources>
+    <item type="id" name="card_training_session" />
+    <item type="id" name="card_training_session_expanded" />
+    <item type="id" name="card_training_session_small" />
+    <item type="id" name="distance_title_small" />
+    <item type="id" name="training_calories" />
+    <item type="id" name="training_calories_title" />
+    <item type="id" name="training_card_calories" />
+    <item type="id" name="training_card_description" />
+    <item type="id" name="training_card_distance" />
+    <item type="id" name="training_card_duration" />
+    <item type="id" name="training_card_feeling" />
+    <item type="id" name="training_card_menu" />
+    <item type="id" name="training_card_since" />
+    <item type="id" name="training_card_steps" />
+    <item type="id" name="training_card_title" />
+    <item type="id" name="training_distance" />
+    <item type="id" name="training_distance_title" />
+    <item type="id" name="training_duration" />
+    <item type="id" name="training_month_headline" />
+    <item type="id" name="training_overview_empty_legacy" />
+    <item type="id" name="training_overview_month_legacy" />
+    <item type="id" name="training_overview_summary_legacy" />
+    <item type="id" name="training_small_card_distance" />
+    <item type="id" name="training_small_card_duration" />
+    <item type="id" name="training_small_card_name" />
+    <item type="id" name="training_small_card_steps" />
+    <item type="id" name="training_steps" />
+    <item type="id" name="training_stop_button" />
+    <item type="id" name="training_velocity" />
+    <item type="id" name="training_velocity_title" />
+</resources>

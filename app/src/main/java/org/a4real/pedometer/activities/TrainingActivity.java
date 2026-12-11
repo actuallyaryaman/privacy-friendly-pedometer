@@ -28,6 +28,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -45,6 +46,7 @@ import org.a4real.pedometer.persistence.StepCountPersistenceHelper;
 import org.a4real.pedometer.persistence.TrainingPersistenceHelper;
 import org.a4real.pedometer.persistence.WalkingModePersistenceHelper;
 import org.a4real.pedometer.services.AbstractStepDetectorService;
+import org.a4real.pedometer.ui.TrainingSessionHost;
 import org.a4real.pedometer.utils.StepDetectionServiceHelper;
 import org.a4real.pedometer.utils.UnitHelper;
 
@@ -74,6 +76,15 @@ public class TrainingActivity extends AppCompatActivity implements View.OnClickL
     private Training training;
     private List<StepCount> stepCounts;
     private Timer mTimer;
+    private TrainingSessionHost mTrainingSessionHost;
+    private final TrainingSessionHost.Actions mTrainingSessionActions = new TrainingSessionHost.Actions() {
+        @Override
+        public void onFinish() {
+            if (training != null) {
+                stopTraining();
+            }
+        }
+    };
 
     private TextView mTextViewSteps;
     private TextView mTextViewDistance;
@@ -127,6 +138,7 @@ public class TrainingActivity extends AppCompatActivity implements View.OnClickL
         if (buttonStop != null) {
             buttonStop.setOnClickListener(this);
         }
+        setupTrainingSessionHost();
 
         IntentFilter filterRefreshUpdate = new IntentFilter();
         filterRefreshUpdate.addAction(StepCountPersistenceHelper.BROADCAST_ACTION_STEPS_SAVED);
@@ -240,24 +252,60 @@ public class TrainingActivity extends AppCompatActivity implements View.OnClickL
      * Updates the users view to current training session.
      */
     protected void updateView() {
-        if(this.training == null){
+        if (training == null) {
             return;
         }
-        mTextViewSteps.setText(String.valueOf((int)this.training.getSteps()));
+        String stepsText = String.valueOf((int) this.training.getSteps());
         UnitHelper.FormattedUnitPair distance = UnitHelper.formatKilometers(UnitHelper.metersToKilometers(this.training.getDistance()), this);
         UnitHelper.FormattedUnitPair calories = UnitHelper.formatCalories(UnitHelper.metersToKilometers(this.training.getCalories()), this);
-        mTextViewDistance.setText(distance.getValue());
-        mTextViewDistanceTitle.setText(distance.getUnit());
-        mTextViewCalories.setText(calories.getValue());
-        mTextViewCaloriesTitle.setText(calories.getUnit());
         int duration = this.training.getDuration();
         int hours = (duration / 3600);
         int minutes = (duration - hours * 3600) / 60;
         int seconds = (duration - hours * 3600 - minutes * 60);
         String durationText = String.format(getResources().getConfiguration().locale, "%02d:%02d:%02d", hours, minutes, seconds);
+        String velocityText = String.format(getResources().getConfiguration().locale, "%.2f",
+                UnitHelper.kilometersPerHourToUsersVelocityUnit(
+                        UnitHelper.metersPerSecondToKilometersPerHour(this.training.getVelocity()), this));
+        String velocityUnit = UnitHelper.usersVelocityDescription(this);
+        if (mTrainingSessionHost != null) {
+            mTrainingSessionHost.bindTrainingSession(new TrainingSessionHost.Binding(
+                    stepsText, durationText, distance.getValue(), distance.getUnit(),
+                    calories.getValue(), calories.getUnit(), velocityText, velocityUnit,
+                    mTrainingSessionActions));
+            return;
+        }
+        mTextViewSteps.setText(stepsText);
         mTextViewDuration.setText(durationText);
-        mTextViewVelocity.setText(String.format(getResources().getConfiguration().locale, "%.2f", UnitHelper.kilometersPerHourToUsersVelocityUnit(UnitHelper.metersPerSecondToKilometersPerHour(this.training.getVelocity()), this)));
-        mTextViewVelocityTitle.setText(UnitHelper.usersVelocityDescription(this));
+        mTextViewDistance.setText(distance.getValue());
+        mTextViewDistanceTitle.setText(distance.getUnit());
+        mTextViewCalories.setText(calories.getValue());
+        mTextViewCaloriesTitle.setText(calories.getUnit());
+        mTextViewVelocity.setText(velocityText);
+        mTextViewVelocityTitle.setText(velocityUnit);
+    }
+
+    private void setupTrainingSessionHost() {
+        ViewGroup container = findViewById(R.id.training_session_container);
+        if (container == null) {
+            return;
+        }
+        View sessionView = getLayoutInflater().inflate(R.layout.training_session, container, false);
+        container.addView(sessionView);
+        if (!(sessionView instanceof TrainingSessionHost)) {
+            return;
+        }
+        mTrainingSessionHost = (TrainingSessionHost) sessionView;
+        container.setVisibility(View.VISIBLE);
+        View root = findViewById(R.id.training_overview_activity);
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child != container) {
+                    child.setVisibility(View.GONE);
+                }
+            }
+        }
     }
 
     /**
